@@ -15,11 +15,7 @@
 
 ---
 
-**`BioLogos`** generalizes [`LARK-NLP-Lab/LogosKG`](https://github.com/LARK-NLP-Lab/LogosKG)'s two-stage Compressed Sparse Row (CSR) hop kernel ($H_{k+1} = H_k @ M_{\text{sub}} @ M_{\text{obj}}$) from Boolean/float reachability to the canonical **Dual Signed How-Provenance Polynomial Semiring** $(\mathbb{N}[X]^+, \mathbb{N}[X]^-)$ aligned with [`ProvSQL`](https://github.com/PierreSenellart/provsql) (`src/semiring/How.h`) and [`PERAG`](https://github.com/ZubariaForthAcc/PERAGv1).
-
-Instead of flattening conflicting biomedical findings into a single score or prompt-order-biased LLM summary, every entity frontier retains exact non-canceling $(\mathcal{P}^+, \mathcal{P}^-)$ witness polynomials tagged by biological `ScopeSignature` `(tax_id, cell_type_id, assay_tier)`—enabling sub-millisecond multi-hop provenance queries and deterministic 4-state conflict separation.
-
----
+**`BioLogos`**  is a fast, auditable biomedical knowledge graph engine in Rust & Python that tracks exact source papers across multi-hop pathways, separates conflicting studies by biological context, and pulls live PubMed & ClinicalTrials updates.
 
 ## Architecture Overview
 
