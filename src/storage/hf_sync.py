@@ -1,27 +1,29 @@
 """
-Automated Google Drive Tiered Storage Manager (`src/storage/gdrive_sync.py`).
+Automated Hugging Face Hub Tiered Storage Manager (`src/storage/hf_sync.py`).
 
 Implements:
-1. Dual-mode Google Drive backend auto-detection:
-   - Mounted Google Drive (`G:\\My Drive\\LogosKG_Prov` on Windows or
-     `/content/drive/MyDrive/LogosKG_Prov` on Google Colab)
-   - Google Drive API v3 (`~/.config/logoskg_prov/credentials.json` + `token.json`)
-   - Deterministic `MockDriveBackend` for reproducible CI / offline testing
-2. Canonical remote folder layout under `LogosKG_Prov/`:
+1. Multi-mode remote/local storage backends:
+   - `HuggingFaceHubBackend` (`huggingface.co/datasets/{repo_id}` via `huggingface_hub.HfApi`
+     when installed or built-in `httpx` Dataset Hub API + `HF_TOKEN` auth)
+   - `LocalStoreBackend` (local or mounted dataset repository mirror)
+   - `MockHubBackend` (deterministic local object-store simulator for CI & offline tests)
+2. Canonical repository layout under `{repo_id}/`:
    - `raw_pkg25s4/`         (raw PKG25S4 Table C TSVs)
    - `g_base_partitions/`   (Columnar + LogosKGLarge-compatible CSR shards + Arrow sidecars + manifest.json)
    - `g_delta_wal/`         (append-only `delta_seg_{timestamp}_{uuid}.parquet` WAL segments)
    - `passage_store/`       (auxiliary abstract/trial store keyed by `pmid` / `nct_id`)
-3. Safe Local NVMe LRU Cache (`~/.cache/logoskg_prov/`):
-   - NEVER `mmap`s directly over a live Google Drive sync folder.
+3. Safe Local NVMe LRU Cache (`~/.cache/biologos/`):
+   - NEVER `mmap`s directly over a live synced repository directory.
    - Verifies SHA-256 checksums against `manifest.json` before `mmap` loading CSR arrays.
    - Supports global compact sidecars (`entities.parquet`, `relations.parquet`, `partition_map.npy`)
      and compressed local-head CSR (`local_heads.npy`, `local_sub_indptr.npy`) for 30M+ entity KGs.
+   - Flushes immutable `G_delta` Parquet WAL segments asynchronously via atomic writes.
 """
 
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+import base64
 from collections import OrderedDict
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
@@ -35,6 +37,7 @@ import threading
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 import uuid
 
+import httpx
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -65,40 +68,40 @@ class ChecksumMismatchError(RuntimeError):
 
 
 class UnsafeMmapPathError(RuntimeError):
-    """Raised if an attempt is made to place the NVMe mmap cache inside a live Drive folder."""
+    """Raised if an attempt is made to place the NVMe mmap cache inside a live dataset store folder."""
 
 
-class DriveBackend(ABC):
-    """Abstract transport interface for `LogosKG_Prov/` remote storage."""
+class StorageBackend(ABC):
+    """Abstract transport interface for remote Hugging Face Hub or local dataset storage."""
 
     @abstractmethod
     def ensure_layout(self) -> None:
-        """Ensure the 4 canonical `LogosKG_Prov/` subdirectories exist."""
+        """Ensure the 4 canonical dataset subdirectories exist."""
 
     @abstractmethod
     def list_files(self, rel_dir: str) -> List[str]:
-        """List filenames inside `LogosKG_Prov/<rel_dir>`."""
+        """List filenames inside `<repo>/<rel_dir>`."""
 
     @abstractmethod
     def exists(self, rel_path: str) -> bool:
-        """Return True if `LogosKG_Prov/<rel_path>` exists."""
+        """Return True if `<repo>/<rel_path>` exists."""
 
     @abstractmethod
     def download_file(self, rel_path: str, local_dest: Path) -> None:
-        """Download `LogosKG_Prov/<rel_path>` to `local_dest`."""
+        """Download `<repo>/<rel_path>` to `local_dest`."""
 
     @abstractmethod
     def upload_atomic(self, local_src: Path, rel_dest: str) -> None:
-        """Atomically upload `local_src` to `LogosKG_Prov/<rel_dest>` via temp + rename."""
+        """Atomically upload `local_src` to `<repo>/<rel_dest>`."""
 
     @property
     @abstractmethod
     def root_identifier(self) -> str:
-        """Human-readable identifier or path of the remote root."""
+        """Human-readable identifier or URI of the remote dataset root."""
 
 
-class _FilesystemDriveBackend(DriveBackend):
-    """Shared implementation for mounted Google Drive folders and MockDriveBackend."""
+class _FilesystemHubBackend(StorageBackend):
+    """Shared atomic filesystem backend for local dataset clones and `MockHubBackend`."""
 
     def __init__(self, root_dir: Path) -> None:
         self.root_dir = Path(root_dir).resolve()
@@ -129,7 +132,7 @@ class _FilesystemDriveBackend(DriveBackend):
     def download_file(self, rel_path: str, local_dest: Path) -> None:
         src = self.root_dir / rel_path
         if not src.exists():
-            raise FileNotFoundError(f"Remote Drive object not found: {rel_path}")
+            raise FileNotFoundError(f"Dataset object not found: {rel_path}")
         local_dest.parent.mkdir(parents=True, exist_ok=True)
         tmp_dest = local_dest.with_name(f".{local_dest.name}.{uuid.uuid4().hex}.tmp")
         shutil.copy2(src, tmp_dest)
@@ -143,199 +146,197 @@ class _FilesystemDriveBackend(DriveBackend):
         os.replace(tmp_remote, dest)
 
 
-class MountedDriveBackend(_FilesystemDriveBackend):
-    """Mounted Google Drive for Desktop (`G:\\My Drive\\LogosKG_Prov`) or Colab (`/content/drive/...`)."""
+class LocalStoreBackend(_FilesystemHubBackend):
+    """Local or mounted dataset repository mirror (`BIOLOGOS_STORE_DIR`)."""
 
 
-class MockDriveBackend(_FilesystemDriveBackend):
+class MockHubBackend(_FilesystemHubBackend):
     """Deterministic local object-store simulator for CI and multi-session reload tests."""
 
 
-class GDriveAPIBackend(DriveBackend):
+class HuggingFaceHubBackend(StorageBackend):
     """
-    Google Drive API v3 Backend (`~/.config/logoskg_prov/credentials.json` + `token.json`).
+    Hugging Face Hub Dataset Repository Backend (`huggingface.co/datasets/{repo_id}`).
 
-    Uses atomic upload-with-temp-name + `files().update(name=final_name)` rename so readers
-    never observe half-written Parquet WAL segments or manifest files.
+    Uses `huggingface_hub.HfApi` when installed (and no custom `httpx.BaseTransport` is injected),
+    or falls back to built-in `httpx` Dataset Hub API endpoints with `HF_TOKEN` authentication
+    and atomic `.tmp` + `os.replace` local downloads.
     """
 
-    SCOPES = ["https://www.googleapis.com/auth/drive.file"]
+    HF_ENDPOINT = "https://huggingface.co"
 
     def __init__(
         self,
-        credentials_path: Optional[Path] = None,
-        token_path: Optional[Path] = None,
-        root_folder_name: str = "LogosKG_Prov",
-        service: Optional[Any] = None,
+        repo_id: str = "ADOREMOS003/BioLogos-PKG25S4",
+        revision: str = "main",
+        token: Optional[str] = None,
+        hf_api: Optional[Any] = None,
+        transport: Optional[httpx.BaseTransport] = None,
+        timeout: float = 30.0,
     ) -> None:
-        cfg_dir = Path.home() / ".config" / "logoskg_prov"
-        self.credentials_path = Path(credentials_path or (cfg_dir / "credentials.json"))
-        self.token_path = Path(token_path or (cfg_dir / "token.json"))
-        self.root_folder_name = root_folder_name
-        self._service = service or self._authenticate()
-        self._folder_cache: Dict[str, str] = {}
-        self.ensure_layout()
+        self.repo_id = repo_id.strip("/")
+        self.revision = revision
+        self.token = (
+            token
+            if token is not None
+            else (os.environ.get("HF_TOKEN", "").strip() or None)
+        )
+        self._hf_api = hf_api
+        if self._hf_api is None and transport is None:
+            try:
+                from huggingface_hub import HfApi
+
+                self._hf_api = HfApi(token=self.token)
+            except ImportError:
+                self._hf_api = None
+
+        headers: Dict[str, str] = {
+            "User-Agent": "BioLogos/0.1 (HuggingFace Dataset Tiered Storage)"
+        }
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+
+        self._http = httpx.Client(
+            transport=transport or httpx.HTTPTransport(),
+            timeout=timeout,
+            headers=headers,
+            follow_redirects=True,
+        )
 
     @property
     def root_identifier(self) -> str:
-        return f"gdrive-api://{self.root_folder_name}"
-
-    def _authenticate(self) -> Any:
-        try:
-            from google.auth.transport.requests import Request
-            from google.oauth2.credentials import Credentials
-            from google_auth_oauthlib.flow import InstalledAppFlow
-            from googleapiclient.discovery import build
-        except ImportError as exc:
-            raise RuntimeError(
-                "Google Drive API dependencies not installed. Install with `pip install logoskg-prov[gdrive]`."
-            ) from exc
-
-        creds = None
-        if self.token_path.exists():
-            creds = Credentials.from_authorized_user_file(str(self.token_path), self.SCOPES)
-        if not creds or not creds.valid:
-            if creds and creds.expired and creds.refresh_token:
-                creds.refresh(Request())
-            else:
-                if not self.credentials_path.exists():
-                    raise FileNotFoundError(
-                        f"Google Drive OAuth credentials missing at {self.credentials_path}"
-                    )
-                flow = InstalledAppFlow.from_client_secrets_file(
-                    str(self.credentials_path), self.SCOPES
-                )
-                creds = flow.run_local_server(port=0)
-            self.token_path.parent.mkdir(parents=True, exist_ok=True)
-            self.token_path.write_text(creds.to_json(), encoding="utf-8")
-
-        return build("drive", "v3", credentials=creds, cache_discovery=False)
-
-    def _ensure_folder(self, name: str, parent_id: Optional[str] = None) -> str:
-        cache_key = f"{parent_id or 'root'}/{name}"
-        if cache_key in self._folder_cache:
-            return self._folder_cache[cache_key]
-
-        q_parts = [
-            f"name = '{name}'",
-            "mimeType = 'application/vnd.google-apps.folder'",
-            "trashed = false",
-        ]
-        if parent_id:
-            q_parts.append(f"'{parent_id}' in parents")
-        resp = (
-            self._service.files()
-            .list(q=" and ".join(q_parts), fields="files(id, name)", pageSize=5)
-            .execute()
-        )
-        files = resp.get("files", [])
-        if files:
-            folder_id = files[0]["id"]
-        else:
-            meta: Dict[str, Any] = {
-                "name": name,
-                "mimeType": "application/vnd.google-apps.folder",
-            }
-            if parent_id:
-                meta["parents"] = [parent_id]
-            created = self._service.files().create(body=meta, fields="id").execute()
-            folder_id = created["id"]
-
-        self._folder_cache[cache_key] = folder_id
-        return folder_id
-
-    def _resolve_parent_and_name(
-        self, rel_path: str, create_dirs: bool = False
-    ) -> Tuple[Optional[str], str]:
-        parts = [p for p in Path(rel_path).parts if p not in ("", ".")]
-        parent_id = self._ensure_folder(self.root_folder_name)
-        for sub in parts[:-1]:
-            if create_dirs:
-                parent_id = self._ensure_folder(sub, parent_id)
-            else:
-                q = (
-                    f"name = '{sub}' and mimeType = 'application/vnd.google-apps.folder' "
-                    f"and '{parent_id}' in parents and trashed = false"
-                )
-                resp = self._service.files().list(q=q, fields="files(id)", pageSize=2).execute()
-                items = resp.get("files", [])
-                if not items:
-                    return None, parts[-1]
-                parent_id = items[0]["id"]
-        return parent_id, parts[-1]
+        return f"hf://datasets/{self.repo_id}@{self.revision}"
 
     def ensure_layout(self) -> None:
-        root_id = self._ensure_folder(self.root_folder_name)
-        for sub in REMOTE_SUBDIRS:
-            self._ensure_folder(sub, root_id)
+        # Hugging Face Hub Git repositories create subdirectories implicitly on commit
+        return None
+
+    @staticmethod
+    def _clean_rel(rel_path: str) -> str:
+        return str(rel_path).replace("\\", "/").strip("/")
 
     def list_files(self, rel_dir: str) -> List[str]:
-        parts = [p for p in Path(rel_dir).parts if p not in ("", ".")]
-        parent_id = self._ensure_folder(self.root_folder_name)
-        for sub in parts:
-            parent_id = self._ensure_folder(sub, parent_id)
-        q = (
-            f"'{parent_id}' in parents and trashed = false "
-            "and mimeType != 'application/vnd.google-apps.folder'"
-        )
-        resp = self._service.files().list(q=q, fields="files(name)", pageSize=1000).execute()
-        return sorted(
-            f["name"]
-            for f in resp.get("files", [])
-            if not f["name"].endswith(".tmp")
-        )
+        clean_dir = self._clean_rel(rel_dir)
+        if self._hf_api is not None:
+            try:
+                entries = self._hf_api.list_repo_tree(
+                    repo_id=self.repo_id,
+                    path_in_repo=clean_dir,
+                    revision=self.revision,
+                    repo_type="dataset",
+                    recursive=False,
+                )
+            except Exception:
+                return []
+            names: List[str] = []
+            prefix = f"{clean_dir}/" if clean_dir else ""
+            for item in entries:
+                path_val = getattr(item, "path", "")
+                if path_val and not getattr(item, "tree_id", None):
+                    fname = path_val[len(prefix) :] if path_val.startswith(prefix) else Path(path_val).name
+                    if fname and not fname.endswith(".tmp"):
+                        names.append(fname)
+            return sorted(names)
 
-    def _find_file_id(self, parent_id: str, filename: str) -> Optional[str]:
-        q = f"name = '{filename}' and '{parent_id}' in parents and trashed = false"
-        resp = self._service.files().list(q=q, fields="files(id)", pageSize=2).execute()
-        files = resp.get("files", [])
-        return files[0]["id"] if files else None
+        url = f"{self.HF_ENDPOINT}/api/datasets/{self.repo_id}/tree/{self.revision}/{clean_dir}"
+        resp = self._http.get(url)
+        if resp.status_code == 404:
+            return []
+        resp.raise_for_status()
+        items = resp.json()
+        prefix = f"{clean_dir}/" if clean_dir else ""
+        out: List[str] = []
+        for entry in items:
+            if entry.get("type") == "file":
+                p = str(entry.get("path", ""))
+                fname = p[len(prefix) :] if p.startswith(prefix) else Path(p).name
+                if fname and not fname.endswith(".tmp"):
+                    out.append(fname)
+        return sorted(out)
 
     def exists(self, rel_path: str) -> bool:
-        parent_id, name = self._resolve_parent_and_name(rel_path, create_dirs=False)
-        if parent_id is None:
-            return False
-        return self._find_file_id(parent_id, name) is not None
+        clean_path = self._clean_rel(rel_path)
+        if self._hf_api is not None:
+            return bool(
+                self._hf_api.file_exists(
+                    repo_id=self.repo_id,
+                    filename=clean_path,
+                    revision=self.revision,
+                    repo_type="dataset",
+                )
+            )
+        url = f"{self.HF_ENDPOINT}/datasets/{self.repo_id}/resolve/{self.revision}/{clean_path}"
+        resp = self._http.head(url)
+        return resp.status_code == 200
 
     def download_file(self, rel_path: str, local_dest: Path) -> None:
-        from googleapiclient.http import MediaIoBaseDownload
-
-        parent_id, name = self._resolve_parent_and_name(rel_path, create_dirs=False)
-        if parent_id is None:
-            raise FileNotFoundError(f"Remote folder missing for {rel_path}")
-        file_id = self._find_file_id(parent_id, name)
-        if file_id is None:
-            raise FileNotFoundError(f"Remote file missing: {rel_path}")
-
+        clean_path = self._clean_rel(rel_path)
         local_dest.parent.mkdir(parents=True, exist_ok=True)
         tmp_dest = local_dest.with_name(f".{local_dest.name}.{uuid.uuid4().hex}.tmp")
-        request = self._service.files().get_media(fileId=file_id)
-        with open(tmp_dest, "wb") as fh:
-            downloader = MediaIoBaseDownload(fh, request)
-            done = False
-            while not done:
-                _, done = downloader.next_chunk()
+
+        if self._hf_api is not None:
+            downloaded = Path(
+                self._hf_api.hf_hub_download(
+                    repo_id=self.repo_id,
+                    filename=clean_path,
+                    revision=self.revision,
+                    repo_type="dataset",
+                )
+            )
+            shutil.copy2(downloaded, tmp_dest)
+            os.replace(tmp_dest, local_dest)
+            return
+
+        url = f"{self.HF_ENDPOINT}/datasets/{self.repo_id}/resolve/{self.revision}/{clean_path}"
+        resp = self._http.get(url)
+        if resp.status_code == 404:
+            raise FileNotFoundError(f"Hugging Face dataset file missing: {clean_path}")
+        resp.raise_for_status()
+        tmp_dest.write_bytes(resp.content)
         os.replace(tmp_dest, local_dest)
 
     def upload_atomic(self, local_src: Path, rel_dest: str) -> None:
-        from googleapiclient.http import MediaFileUpload
+        clean_dest = self._clean_rel(rel_dest)
+        if self._hf_api is not None:
+            self._hf_api.upload_file(
+                path_or_fileobj=str(local_src),
+                path_in_repo=clean_dest,
+                repo_id=self.repo_id,
+                revision=self.revision,
+                repo_type="dataset",
+                commit_message=f"BioLogos atomic upload: {clean_dest}",
+            )
+            return
 
-        parent_id, final_name = self._resolve_parent_and_name(rel_dest, create_dirs=True)
-        assert parent_id is not None
-        temp_name = f".{final_name}.{uuid.uuid4().hex}.tmp"
-        media = MediaFileUpload(str(local_src), resumable=False)
-
-        created = (
-            self._service.files()
-            .create(body={"name": temp_name, "parents": [parent_id]}, media_body=media, fields="id")
-            .execute()
+        payload_b64 = base64.b64encode(Path(local_src).read_bytes()).decode("ascii")
+        ndjson_lines = [
+            json.dumps(
+                {
+                    "key": "header",
+                    "value": {"summary": f"BioLogos atomic upload: {clean_dest}"},
+                }
+            ),
+            json.dumps(
+                {
+                    "key": "file",
+                    "value": {
+                        "content": payload_b64,
+                        "path": clean_dest,
+                        "encoding": "base64",
+                    },
+                }
+            ),
+        ]
+        url = f"{self.HF_ENDPOINT}/api/datasets/{self.repo_id}/commit/{self.revision}"
+        resp = self._http.post(
+            url,
+            content="\n".join(ndjson_lines),
+            headers={"Content-Type": "application/x-ndjson"},
         )
-        new_id = created["id"]
+        resp.raise_for_status()
 
-        existing_id = self._find_file_id(parent_id, final_name)
-        self._service.files().update(fileId=new_id, body={"name": final_name}).execute()
-        if existing_id and existing_id != new_id:
-            self._service.files().delete(fileId=existing_id).execute()
+    def close(self) -> None:
+        self._http.close()
 
 
 @dataclass
@@ -377,37 +378,44 @@ class StagedPartition:
                     pass
 
 
-def auto_detect_drive_backend(
-    explicit_backend: Optional[DriveBackend] = None,
+def auto_detect_hub_backend(
+    explicit_backend: Optional[StorageBackend] = None,
+    hf_repo_id: Optional[str] = None,
+    local_store_dir: Optional[Path] = None,
     fallback_mock_dir: Optional[Path] = None,
-) -> DriveBackend:
+    token: Optional[str] = None,
+) -> StorageBackend:
+    """
+    Resolve storage backend in priority order:
+      1. Explicit `StorageBackend` instance
+      2. Local dataset mirror (`local_store_dir` or `BIOLOGOS_STORE_DIR`)
+      3. `HuggingFaceHubBackend` (`hf_repo_id` or `BIOLOGOS_HF_REPO`)
+      4. `MockHubBackend` if `fallback_mock_dir` is provided
+      5. Default `HuggingFaceHubBackend("ADOREMOS003/BioLogos-PKG25S4")`
+    """
     if explicit_backend is not None:
         return explicit_backend
 
-    win_mount = Path(r"G:\My Drive")
-    colab_mount = Path("/content/drive/MyDrive")
-    if win_mount.exists():
-        return MountedDriveBackend(win_mount / "LogosKG_Prov")
-    if colab_mount.exists():
-        return MountedDriveBackend(colab_mount / "LogosKG_Prov")
+    env_store = os.environ.get("BIOLOGOS_STORE_DIR", "").strip()
+    store_path = local_store_dir or (Path(env_store) if env_store else None)
+    if store_path is not None:
+        return LocalStoreBackend(store_path)
 
-    creds_path = Path.home() / ".config" / "logoskg_prov" / "credentials.json"
-    if creds_path.exists():
-        return GDriveAPIBackend(credentials_path=creds_path)
+    env_repo = os.environ.get("BIOLOGOS_HF_REPO", "").strip()
+    repo_val = hf_repo_id or (env_repo if env_repo else None)
+    if repo_val is not None:
+        return HuggingFaceHubBackend(repo_id=repo_val, token=token)
 
     if fallback_mock_dir is not None:
-        return MockDriveBackend(fallback_mock_dir)
+        return MockHubBackend(fallback_mock_dir)
 
-    raise FileNotFoundError(
-        "No mounted Google Drive (`G:\\My Drive` or `/content/drive/MyDrive`) or OAuth "
-        "`~/.config/logoskg_prov/credentials.json` found, and no `fallback_mock_dir` provided."
-    )
+    return HuggingFaceHubBackend(repo_id="ADOREMOS003/BioLogos-PKG25S4", token=token)
 
 
-class TieredGDriveStorageManager:
+class TieredHubStorageManager:
     """
-    Tiered storage manager coordinating Google Drive persistence with a safe local NVMe
-    LRU partition cache (`~/.cache/logoskg_prov/`) and asynchronous Parquet WAL flushing.
+    Tiered storage manager coordinating Hugging Face Hub dataset persistence with a safe
+    local NVMe LRU partition cache (`~/.cache/biologos/`) and async Parquet WAL flushing.
     """
 
     REQUIRED_PARTITION_FILES: Tuple[str, ...] = (
@@ -430,18 +438,27 @@ class TieredGDriveStorageManager:
 
     def __init__(
         self,
-        backend: Optional[DriveBackend] = None,
+        backend: Optional[StorageBackend] = None,
         nvme_cache_dir: Optional[Path] = None,
         cache_size: int = 8,
+        hf_repo_id: Optional[str] = None,
+        local_store_dir: Optional[Path] = None,
         fallback_mock_dir: Optional[Path] = None,
+        token: Optional[str] = None,
         max_wal_workers: int = 2,
     ) -> None:
-        self.backend = auto_detect_drive_backend(backend, fallback_mock_dir=fallback_mock_dir)
-        default_cache = Path.home() / ".cache" / "logoskg_prov"
+        self.backend = auto_detect_hub_backend(
+            explicit_backend=backend,
+            hf_repo_id=hf_repo_id,
+            local_store_dir=local_store_dir,
+            fallback_mock_dir=fallback_mock_dir,
+            token=token,
+        )
+        default_cache = Path.home() / ".cache" / "biologos"
         self.nvme_cache_dir = Path(nvme_cache_dir or default_cache).resolve()
         self.cache_size = max(1, cache_size)
 
-        self._assert_disjoint_from_drive()
+        self._assert_disjoint_from_store()
         self.nvme_cache_dir.mkdir(parents=True, exist_ok=True)
         for sub in REMOTE_SUBDIRS:
             (self.nvme_cache_dir / sub).mkdir(parents=True, exist_ok=True)
@@ -452,21 +469,21 @@ class TieredGDriveStorageManager:
         self._manifest_cache: Optional[Dict[str, Any]] = None
         self._wal_lock = threading.Lock()
         self._wal_executor = ThreadPoolExecutor(
-            max_workers=max_wal_workers, thread_name_prefix="logoskg-wal"
+            max_workers=max_wal_workers, thread_name_prefix="biologos-wal"
         )
         self._pending_wal_futures: List[Future[str]] = []
 
-    def _assert_disjoint_from_drive(self) -> None:
-        if isinstance(self.backend, _FilesystemDriveBackend):
-            drive_root = self.backend.root_dir.resolve()
+    def _assert_disjoint_from_store(self) -> None:
+        if isinstance(self.backend, _FilesystemHubBackend):
+            store_root = self.backend.root_dir.resolve()
             if (
-                self.nvme_cache_dir == drive_root
-                or drive_root in self.nvme_cache_dir.parents
-                or self.nvme_cache_dir in drive_root.parents
+                self.nvme_cache_dir == store_root
+                or store_root in self.nvme_cache_dir.parents
+                or self.nvme_cache_dir in store_root.parents
             ):
                 raise UnsafeMmapPathError(
-                    f"Unsafe NVMe cache path {self.nvme_cache_dir}: overlaps Drive folder {drive_root}. "
-                    "Never mmap directly over a live Google Drive sync folder."
+                    f"Unsafe NVMe cache path {self.nvme_cache_dir}: overlaps store folder {store_root}. "
+                    "Never mmap directly over a live dataset store folder."
                 )
 
     @property
@@ -488,7 +505,6 @@ class TieredGDriveStorageManager:
 
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
-        # Upload global compact sidecars (`entities.parquet`, `relations.parquet`, `partition_map.npy`)
         for fname, expected_sha in manifest.get("global_sidecars_sha256", {}).items():
             src_sidecar = local_build_dir / fname
             actual_sha = compute_sha256(src_sidecar)
@@ -496,7 +512,6 @@ class TieredGDriveStorageManager:
                 raise ChecksumMismatchError(f"Build checksum mismatch for sidecar {fname}")
             self.backend.upload_atomic(src_sidecar, f"g_base_partitions/{fname}")
 
-        # Upload per-partition CSR + Arrow files
         for part_str, files_dict in manifest.get("partitions", {}).items():
             for fname, expected_sha in files_dict["sha256"].items():
                 src_file = local_build_dir / f"part_{part_str}" / fname
@@ -558,9 +573,9 @@ class TieredGDriveStorageManager:
 
     def get_partition(self, partition_id: int) -> StagedPartition:
         """
-        Retrieve `partition_id` from the in-memory NVMe LRU cache, or stage from Google Drive
-        into `~/.cache/logoskg_prov/g_base_partitions/part_{id}/` with strict SHA-256
-        verification BEFORE `mmap`.
+        Retrieve `partition_id` from the in-memory NVMe LRU cache, or stage from Hugging Face Hub
+        into `~/.cache/biologos/g_base_partitions/part_{id}/` with strict SHA-256 verification
+        BEFORE `mmap`.
         """
         if partition_id in self._lru_partitions:
             self._lru_partitions.move_to_end(partition_id)
@@ -699,7 +714,7 @@ class TieredGDriveStorageManager:
         return [by_triple_id[k] for k in sorted(by_triple_id.keys())]
 
     # -------------------------------------------------------------------------
-    # Passage Store (`LogosKG_Prov/passage_store/` keyed by PMID / NCT ID)
+    # Passage Store (`passage_store/` keyed by PMID / NCT ID)
     # -------------------------------------------------------------------------
 
     @staticmethod
@@ -741,4 +756,6 @@ class TieredGDriveStorageManager:
                 except Exception:
                     pass
         self._global_mmap_handles.clear()
+        if isinstance(self.backend, HuggingFaceHubBackend):
+            self.backend.close()
         self._wal_executor.shutdown(wait=True)

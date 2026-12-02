@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Traceable Multi-Hop Biomedical Reasoning &amp; Scientific Conflict Resolution in Rust + Python</strong><br/>
-  <em>Exact Paper-Level Provenance &middot; PubMed Knowledge Graph 2.1 (<code>PKG25S4</code>) &middot; Google Drive + Local SSD Cache &middot; Live NIH Read-Through</em>
+  <em>Exact Paper-Level Provenance &middot; PubMed Knowledge Graph 2.1 (<code>PKG25S4</code>) &middot; Hugging Face Hub + Local SSD Cache &middot; Live NIH Read-Through</em>
 </p>
 
 <p align="center">
@@ -28,9 +28,9 @@ flowchart TD
     Q(["Biomedical Query — e.g., BRAF V600E -> BRAF -> Dabrafenib -> Melanoma"]):::query
 
     subgraph S1["1. Cloud-Backed Storage & Local SSD Cache"]
-        DRV["Google Drive Archive (PubMed KG 2.1 + Delta Logs)"]:::storage
+        HUB["Hugging Face Hub Dataset (PubMed KG 2.1 + Delta Logs)"]:::storage
         NVME["Local SSD LRU Cache (SHA-256 Verified Shards)"]:::storage
-        DRV -->|"Stages active slices on demand"| NVME
+        HUB -->|"Stages active slices on demand"| NVME
     end
 
     subgraph S2["2. Rust Multi-Hop Provenance Engine (PyO3)"]
@@ -58,7 +58,7 @@ flowchart TD
     CHECK -->|"Yes — Cold Miss Only"| NIH
     NIH --> GATE
     GATE -->|"Updates live delta"| HOP
-    GATE -.->|"Async sync"| DRV
+    GATE -.->|"Async sync"| HUB
 
     classDef query fill:#eef2ff,stroke:#4f46e5,stroke-width:2px,color:#1e1b4b
     classDef storage fill:#e0f2fe,stroke:#0284c7,stroke-width:1.5px,color:#0c4a6e
@@ -69,7 +69,7 @@ flowchart TD
 ```
 
 ### How a Query Flows Through `BioLogos`
-1. **Cloud Storage, Local SSD Speed:** The full PubMed Knowledge Graph (`PKG25S4`) lives on Google Drive; only the active partitions needed for your query are staged to your local SSD and SHA-256 verified before memory-mapping.
+1. **Cloud Storage, Local SSD Speed:** The full PubMed Knowledge Graph (`PKG25S4`) lives on Hugging Face Hub (`ADOREMOS003/BioLogos-PKG25S4`); only the active partitions needed for your query are staged to your local SSD and SHA-256 verified before memory-mapping.
 2. **Rust Multi-Hop Paper Tracking:** Instead of passing `True`/`False` across hops, the Rust kernel builds exact algebraic evidence chains—keeping supporting (`P+`) and opposing (`P-`) papers separate while filtering retracted papers or future dates in $O(1)$ time.
 3. **Live NIH Updates Only When Needed:** If a query hits a gap, outdated papers, or an unresolved preclinical tie, `BioLogos` queries **PubTator 3.0**, **LitVar 2.0**, **PubMed**, and **ClinicalTrials.gov v2**, validates the new facts, and saves them to an append-only log so repeat queries finish in **`< 0.15 ms` with zero network calls**.
 4. **4-Way Scientific Conflict Separation (`0.0%` Order Bias):** Rather than guessing a noisy consensus, `BioLogos` separates context differences (**Apparent Conflict**, e.g., works in mice vs. fails in human cells) from genuine head-to-head disagreements (**Substantive Conflict**, weighing Phase II/III trials over preprints while preserving opposing PMIDs under `limitations`).
@@ -98,7 +98,7 @@ cd BioLogos
 .\scripts\dev.ps1 check
 ```
 
-*(Optional)* Copy `.env.example` to `.env` to configure `NCBI_API_KEY` (raises live NCBI rate limit from `3 req/s` to `10 req/s`) and Google Drive paths.
+*(Optional)* Copy `.env.example` to `.env` to configure `NCBI_API_KEY` (raises live NCBI rate limit from `3 req/s` to `10 req/s`), `HF_TOKEN`, and `BIOLOGOS_HF_REPO`.
 
 ---
 
@@ -134,11 +134,11 @@ make jupyterlab  # Open notebooks/01_biologos_walkthrough.ipynb
 ## Turnkey CLI (`biologos`)
 
 ```bash
-# Stream PKG25S4 Table C TSVs out-of-core into 64 degree-balanced shards & publish to Drive
-biologos ingest --raw-dir data/raw_pkg25s4 --out-dir data/partitions/pkg25s4 --partitions 64 --drive-dir "G:/My Drive/LogosKG_Prov"
+# Stream PKG25S4 Table C TSVs out-of-core into 64 degree-balanced shards & publish to Hugging Face Hub
+biologos ingest --raw-dir data/raw_pkg25s4 --out-dir data/partitions/pkg25s4 --partitions 64 --hf-repo ADOREMOS003/BioLogos-PKG25S4
 
 # Query with O(1) temporal cutoff T_0 = 202508, hub beam pruning, and cold-miss MCP read-through
-biologos query --drive-dir "G:/My Drive/LogosKG_Prov" --seed rs113488022 --target NCT06123456 --hops 3 --cutoff 202508 --beam-width 2000 --read-through
+biologos query --hf-repo ADOREMOS003/BioLogos-PKG25S4 --seed rs113488022 --target NCT06123456 --hops 3 --cutoff 202508 --beam-width 2000 --read-through
 
 # Expose all 4 FastMCP tools (PubTator 3.0, LitVar 2.0, PubMed, ClinicalTrials.gov v2)
 biologos mcp-serve --transport stdio

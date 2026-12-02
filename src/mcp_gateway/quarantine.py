@@ -4,8 +4,8 @@ Quarantine Gate (`src/mcp_gateway/quarantine.py`).
 Validates external MCP triples against `PKG25S4` entity schemas and retraction checks,
 assigns monotonically increasing global `triple_id`s (`t >= |T_base|`) or deterministic
 canonical hashes for ephemeral closed-pack evaluation (`leakage-audit`), appends validated
-assertions to `G_delta` + async Google Drive Parquet WAL, and stores raw abstracts/summaries
-in `LogosKG_Prov/passage_store/`.
+assertions to `G_delta` + async Hugging Face Hub Parquet WAL, and stores raw abstracts/summaries
+in `passage_store/`.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import threading
 from typing import Any, Dict, Iterable, List, Optional, Set
 
 from src.pkg_loader.ingest_pkg import normalize_pkg_entity_type
-from src.storage.gdrive_sync import TieredGDriveStorageManager
+from src.storage.hf_sync import TieredHubStorageManager
 
 
 def canonical_ephemeral_triple_offset(
@@ -47,13 +47,13 @@ def canonical_ephemeral_triple_offset(
 class QuarantineGate:
     """
     Normalizes, filters, and admits external biomedical assertions into `G_delta`
-    (persisted via `TieredGDriveStorageManager` or kept ephemeral for closed-pack audits).
+    (persisted via `TieredHubStorageManager` or kept ephemeral for closed-pack audits).
     """
 
     def __init__(
         self,
         base_triplet_count: int,
-        storage: Optional[TieredGDriveStorageManager] = None,
+        storage: Optional[TieredHubStorageManager] = None,
         retracted_sources: Optional[Set[str]] = None,
         persist_to_wal: bool = True,
         deterministic_ephemeral_ids: bool = False,

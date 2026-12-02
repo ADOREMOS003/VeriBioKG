@@ -34,11 +34,12 @@ from src.conflict_eval.provenance_separator import (
 from src.mcp_gateway.clients import BiomedicalAPIClient
 from src.mcp_gateway.quarantine import QuarantineGate
 from src.pkg_loader.ingest_pkg import PKG25S4PartitionBuilder, stream_pkg25s4_table_c_dir
-from src.storage.gdrive_sync import (
-    MockDriveBackend,
-    MountedDriveBackend,
+from src.storage.hf_sync import (
+    HuggingFaceHubBackend,
+    LocalStoreBackend,
+    MockHubBackend,
     StagedPartition,
-    TieredGDriveStorageManager,
+    TieredHubStorageManager,
 )
 
 
@@ -65,8 +66,8 @@ class QueryProvenanceResult:
 
 class LogosKGProvEngine:
     """
-    Scale-Ready `LogosKG-Prov` query engine combining:
-      - `TieredGDriveStorageManager` SHA-256 NVMe LRU partition & sidecar staging
+    Scale-Ready `BioLogos` query engine combining:
+      - `TieredHubStorageManager` SHA-256 NVMe LRU partition & sidecar staging
       - Compiled Rust `logos_semiring.ColumnarProvGraph` shards (zero-copy buffer ingestion,
         compressed `local_heads` CSR, bitpacked `u64` `m_valid`, lazy edge materialization)
       - Dynamic `G_delta` CSR overlay (`t >= |T_base|`) backed by Parquet WAL
@@ -75,7 +76,7 @@ class LogosKGProvEngine:
 
     def __init__(
         self,
-        storage: TieredGDriveStorageManager,
+        storage: TieredHubStorageManager,
         api_client: Optional[BiomedicalAPIClient] = None,
         top_k_per_scope: int = 8,
         default_beam_width: Optional[int] = None,
@@ -688,8 +689,8 @@ class LogosKGProvEngine:
         builder = PKG25S4PartitionBuilder(num_partitions=num_partitions)
         builder.build_from_records(stream_pkg25s4_table_c_dir(Path(raw_dir)), build_dir)
 
-        storage = TieredGDriveStorageManager(
-            backend=MockDriveBackend(store_dir),
+        storage = TieredHubStorageManager(
+            backend=MockHubBackend(store_dir),
             nvme_cache_dir=nvme_dir,
             cache_size=max(4, num_partitions),
         )
@@ -705,21 +706,30 @@ class LogosKGProvEngine:
         return engine
 
     @classmethod
-    def from_drive(
+    def from_hub(
         cls,
-        drive_dir: Optional[Union[str, Path]] = None,
+        repo_id: Optional[str] = None,
+        store_dir: Optional[Union[str, Path]] = None,
         nvme_cache_dir: Optional[Union[str, Path]] = None,
+        token: Optional[str] = None,
         cache_size: int = 8,
         top_k_per_scope: int = 8,
         default_beam_width: Optional[int] = None,
         read_through: bool = False,
     ) -> "LogosKGProvEngine":
-        """Open a `LogosKGProvEngine` backed by Google Drive (mounted or auto-detected)."""
-        backend = MountedDriveBackend(Path(drive_dir)) if drive_dir is not None else None
-        storage = TieredGDriveStorageManager(
+        """Open a `BioLogosEngine` backed by a Hugging Face Hub Dataset or local store mirror."""
+        if store_dir is not None:
+            backend = LocalStoreBackend(Path(store_dir))
+        elif repo_id is not None:
+            backend = HuggingFaceHubBackend(repo_id=repo_id, token=token)
+        else:
+            backend = None
+
+        storage = TieredHubStorageManager(
             backend=backend,
             nvme_cache_dir=Path(nvme_cache_dir) if nvme_cache_dir is not None else None,
             cache_size=cache_size,
+            token=token,
         )
         api_client = BiomedicalAPIClient() if read_through else None
         engine = cls(

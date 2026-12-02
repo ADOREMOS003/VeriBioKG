@@ -33,7 +33,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from src.logos_ref.partitioner import DeterministicKGPartitioner
-from src.storage.gdrive_sync import compute_sha256
+from src.storage.hf_sync import compute_sha256
 
 
 class PKGEntityType(str, Enum):

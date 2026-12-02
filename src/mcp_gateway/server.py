@@ -65,7 +65,7 @@ def create_biomedical_mcp_server(
     ) -> List[Dict[str, Any]]:
         """
         Sync interventional NCT trial status and Phase II/III outcomes from ClinicalTrials.gov v2
-        into G_delta + Google Drive Parquet WAL.
+        into G_delta + Hugging Face Hub Parquet WAL.
         """
         trials = client.clinicaltrials_sync(
             entity_query=entity_query, updated_after=updated_after

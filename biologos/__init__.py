@@ -5,7 +5,7 @@ Public Python SDK (`biologos`) exposing:
   - Engine & Read-Through Overlay (`BioLogosEngine`, `LogosKGProvEngine`, `QueryProvenanceResult`, `FrontierMissReason`)
   - Dual Signed How-Provenance Semiring (`HowPolynomial`, `SignedHowElement`, `ScopeSignature`, `ProvVar`)
   - 4-State Biomedical Conflict Separation (`ConflictState`, `separate_and_classify_conflict`, `compute_macro_f1`)
-  - Tiered Google Drive + Local NVMe LRU Storage (`TieredGDriveStorageManager`, `MountedDriveBackend`, `GDriveAPIBackend`, `MockDriveBackend`)
+  - Tiered Hugging Face Hub + Local NVMe LRU Storage (`TieredHubStorageManager`, `HuggingFaceHubBackend`, `LocalStoreBackend`, `MockHubBackend`)
   - PKG25S4 Streaming Partition Builder (`PKG25S4PartitionBuilder`, `PKGTripleRecord`, `PKGEntityType`, `stream_pkg25s4_table_c_dir`)
   - FastMCP Biomedical Gateway (`BiomedicalAPIClient`, `QuarantineGate`, `create_biomedical_mcp_server`)
   - Native Rust PyO3 Kernel (`logos_semiring`)
@@ -41,11 +41,12 @@ from src.pkg_loader.ingest_pkg import (
     PKGTripleRecord,
     stream_pkg25s4_table_c_dir,
 )
-from src.storage.gdrive_sync import (
-    GDriveAPIBackend,
-    MockDriveBackend,
-    MountedDriveBackend,
-    TieredGDriveStorageManager,
+from src.storage.hf_sync import (
+    HuggingFaceHubBackend,
+    LocalStoreBackend,
+    MockHubBackend,
+    StorageBackend,
+    TieredHubStorageManager,
 )
 
 __version__ = "0.1.0"
@@ -57,10 +58,11 @@ __all__ = [
     "LogosKGProvEngine",
     "QueryProvenanceResult",
     "FrontierMissReason",
-    "TieredGDriveStorageManager",
-    "MountedDriveBackend",
-    "GDriveAPIBackend",
-    "MockDriveBackend",
+    "StorageBackend",
+    "TieredHubStorageManager",
+    "HuggingFaceHubBackend",
+    "LocalStoreBackend",
+    "MockHubBackend",
     "PKG25S4PartitionBuilder",
     "PKGTripleRecord",
     "PKGEntityType",

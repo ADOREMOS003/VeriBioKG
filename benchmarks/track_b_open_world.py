@@ -1,6 +1,6 @@
 """
 Track B Benchmark (`benchmarks/track_b_open_world.py`):
-`PKG25S4` Open-World Temporal Split ($T_0 = 202508$) + Google Drive WAL Sync + Warm Hit Latency.
+`PKG25S4` Open-World Temporal Split ($T_0 = 202508$) + Hugging Face Hub WAL Sync + Warm Hit Latency.
 
 Executes a 3-hop translational oncology pathway query:
     `rs113488022` (Mutation) -> `BRAF` (Gene) -> `Dabrafenib` (Drug) -> `NCT06123456` (ClinicalTrial)
@@ -9,8 +9,8 @@ Verifies:
   1. Strict $T_0 = 202508$ freeze via `m_valid` blocks post-$T_0$ links in `G_base`.
   2. Cold Open-World Read-Through triggers deterministic FastMCP endpoints on Hop 3 miss,
      normalizing assertions via `QuarantineGate` into `G_delta` (`t >= |T_base|`) and
-     flushing `delta_seg_*.parquet` WAL + `passage_store/` to Google Drive.
-  3. Warm Cache Hit (both in-session and across a brand-new reloaded session from Drive WAL)
+     flushing `delta_seg_*.parquet` WAL + `passage_store/` to Hugging Face Hub.
+  3. Warm Cache Hit (both in-session and across a brand-new reloaded session from Hub WAL)
      completes in `< 5.0 ms` with **0 HTTP requests**.
 """
 
@@ -26,7 +26,7 @@ import httpx
 from src.engine.read_through import LogosKGProvEngine
 from src.mcp_gateway.clients import BiomedicalAPIClient
 from src.pkg_loader.ingest_pkg import PKG25S4PartitionBuilder, stream_pkg25s4_table_c_dir
-from src.storage.gdrive_sync import MockDriveBackend, TieredGDriveStorageManager
+from src.storage.hf_sync import MockHubBackend, TieredHubStorageManager
 
 
 def write_sample_pkg25s4_table_c(raw_dir: Path) -> None:
@@ -163,7 +163,7 @@ def create_mock_ncbi_clinical_transport() -> httpx.MockTransport:
 
 
 def run_track_b_benchmark(warm_trials: int = 25) -> Dict[str, Any]:
-    """Execute Track B open-world temporal split + Drive WAL persistence + <5ms warm hit test."""
+    """Execute Track B open-world temporal split + Hugging Face Hub WAL persistence + <5ms warm hit test."""
     cutoff_t0 = 202508
 
     with tempfile.TemporaryDirectory(
@@ -172,7 +172,7 @@ def run_track_b_benchmark(warm_trials: int = 25) -> Dict[str, Any]:
         root = Path(tmp_root)
         raw_dir = root / "raw_pkg25s4"
         build_dir = root / "build_parts"
-        drive_dir = root / "mock_gdrive"
+        hub_dir = root / "mock_hf_hub"
         nvme_s1 = root / "nvme_session_1"
         nvme_s2 = root / "nvme_session_2"
 
@@ -182,9 +182,9 @@ def run_track_b_benchmark(warm_trials: int = 25) -> Dict[str, Any]:
         builder = PKG25S4PartitionBuilder(num_partitions=4)
         builder.build_from_records(records, build_dir)
 
-        drive_backend = MockDriveBackend(drive_dir)
-        storage_s1 = TieredGDriveStorageManager(
-            backend=drive_backend, nvme_cache_dir=nvme_s1, cache_size=4
+        hub_backend = MockHubBackend(hub_dir)
+        storage_s1 = TieredHubStorageManager(
+            backend=hub_backend, nvme_cache_dir=nvme_s1, cache_size=4
         )
         storage_s1.publish_partition_directory(build_dir)
 
@@ -213,7 +213,7 @@ def run_track_b_benchmark(warm_trials: int = 25) -> Dict[str, Any]:
             and frozen_res.target_conflict_report["state"] == "INSUFFICIENT_EVIDENCE"
         )
 
-        # Step 2: Cold Open-World Read-Through -> misses at Hop 3, invokes MCP, populates G_delta + Drive WAL
+        # Step 2: Cold Open-World Read-Through -> misses at Hop 3, invokes MCP, populates G_delta + Hub WAL
         api_client.reset_http_counter()
         cold_res = engine_s1.query_k_hop_provenance(
             seed_entities=["rs113488022"],
@@ -243,10 +243,10 @@ def run_track_b_benchmark(warm_trials: int = 25) -> Dict[str, Any]:
         warm_s1_http_calls = api_client.http_request_count
         engine_s1.close()
 
-        # Step 4: Brand-New Session 2 reloading from Google Drive `g_base_partitions/` + `g_delta_wal/`
+        # Step 4: Brand-New Session 2 reloading from Hugging Face Hub `g_base_partitions/` + `g_delta_wal/`
         api_client.reset_http_counter()
-        storage_s2 = TieredGDriveStorageManager(
-            backend=drive_backend, nvme_cache_dir=nvme_s2, cache_size=4
+        storage_s2 = TieredHubStorageManager(
+            backend=hub_backend, nvme_cache_dir=nvme_s2, cache_size=4
         )
         engine_s2 = LogosKGProvEngine(
             storage=storage_s2, api_client=api_client, top_k_per_scope=8

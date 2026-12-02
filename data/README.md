@@ -4,7 +4,7 @@ This directory mirrors the structured `data/` layout of `mims-harvard/PROTON`:
 
 - `data/sample_pkg25s4/` *(tracked in Git)*: A ready-to-run mini `PKG25S4` Table C dataset covering all 9 bio-entity classes (`gene/protein`, `disease`, `drug/chemical`, `species`, `mutation`, `cell_line`, `cell_type`, `DNA`, `RNA`), clinical trials, patents, NIH project links, retracted papers, temporal cutoffs, apparent conflicts, and substantive conflicts.
 - `data/raw_pkg25s4/` *(contents gitignored)*: Staging folder for full **PubMed Knowledge Graph 2.1 (`PKG25S4`)** Table C TSV dumps (`https://pubmedkg.github.io/`).
-- `data/partitions/` *(contents gitignored)*: Default local destination for degree-balanced `ColumnarProvGraph` CSR + Arrow shards before publishing to Google Drive (`LogosKG_Prov/`).
+- `data/partitions/` *(contents gitignored)*: Default local destination for degree-balanced `ColumnarProvGraph` CSR + Arrow shards before publishing to a Hugging Face Hub dataset (`ADOREMOS003/BioLogos-PKG25S4`).
 
 ---
 

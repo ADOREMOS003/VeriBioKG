@@ -4,7 +4,7 @@ Expose BioLogos as a FastMCP Biomedical Tool Server (`tutorials/examples/expose_
 Modeled after `snap-stanford/Biomni`'s `tutorials/examples/expose_biomni_server/run_mcp_server.py`.
 Usage:
     python tutorials/examples/expose_mcp_server/run_mcp_server.py --transport stdio
-    python tutorials/examples/expose_mcp_server/run_mcp_server.py --drive-dir "G:/My Drive/LogosKG_Prov"
+    python tutorials/examples/expose_mcp_server/run_mcp_server.py --hf-repo ADOREMOS003/BioLogos-PKG25S4
 """
 
 from __future__ import annotations
@@ -25,9 +25,14 @@ def main() -> None:
         description="Launch the BioLogos FastMCP Biomedical Gateway Server"
     )
     parser.add_argument(
-        "--drive-dir",
+        "--hf-repo",
         default=None,
-        help="Optional Google Drive root (e.g. G:/My Drive/LogosKG_Prov). Defaults to data/sample_pkg25s4.",
+        help="Optional Hugging Face Dataset repo ID (e.g. ADOREMOS003/BioLogos-PKG25S4).",
+    )
+    parser.add_argument(
+        "--store-dir",
+        default=None,
+        help="Optional local dataset store directory. Defaults to data/sample_pkg25s4.",
     )
     parser.add_argument(
         "--transport",
@@ -39,8 +44,8 @@ def main() -> None:
 
     api_client = BiomedicalAPIClient()
     engine: Optional[BioLogosEngine] = None
-    if args.drive_dir:
-        engine = BioLogosEngine.from_drive(drive_dir=args.drive_dir)
+    if args.hf_repo or args.store_dir:
+        engine = BioLogosEngine.from_hub(repo_id=args.hf_repo, store_dir=args.store_dir)
         engine.api_client = api_client
     else:
         sample_dir = Path(__file__).resolve().parents[3] / "data" / "sample_pkg25s4"

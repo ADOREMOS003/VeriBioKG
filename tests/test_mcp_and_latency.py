@@ -20,7 +20,7 @@ from src.engine.read_through import FrontierMissReason, LogosKGProvEngine
 from src.mcp_gateway.clients import BiomedicalAPIClient
 from src.mcp_gateway.server import create_biomedical_mcp_server
 from src.pkg_loader.ingest_pkg import PKG25S4PartitionBuilder, PKGTripleRecord
-from src.storage.gdrive_sync import MockDriveBackend, TieredGDriveStorageManager
+from src.storage.hf_sync import MockHubBackend, TieredHubStorageManager
 
 
 def test_track_b_cold_read_through_and_sub_5ms_zero_http_warm_hit() -> None:
@@ -95,8 +95,8 @@ def test_frontier_miss_entropy_and_scale_sub_5ms_warm_latency(tmp_path: Path) ->
 
     build_dir = tmp_path / "scale_build"
     PKG25S4PartitionBuilder(num_partitions=8).build_from_records(records, build_dir)
-    storage = TieredGDriveStorageManager(
-        backend=MockDriveBackend(tmp_path / "scale_drive"),
+    storage = TieredHubStorageManager(
+        backend=MockHubBackend(tmp_path / "scale_hub"),
         nvme_cache_dir=tmp_path / "scale_nvme",
         cache_size=8,
     )

@@ -9,7 +9,8 @@
       ],
       "env": {
         "NCBI_API_KEY": "your_ncbi_api_key_here",
-        "LOGOSKG_DRIVE_DIR": "G:/My Drive/LogosKG_Prov"
+        "HF_TOKEN": "your_hf_token_here",
+        "BIOLOGOS_HF_REPO": "ADOREMOS003/BioLogos-PKG25S4"
       }
     }
   }

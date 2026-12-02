@@ -11,7 +11,7 @@ from pathlib import Path
 from benchmarks.track_a_conflict_pack import run_track_a_benchmark
 from src.engine.read_through import LogosKGProvEngine
 from src.pkg_loader.ingest_pkg import PKG25S4PartitionBuilder, PKGTripleRecord
-from src.storage.gdrive_sync import MockDriveBackend, TieredGDriveStorageManager
+from src.storage.hf_sync import MockHubBackend, TieredHubStorageManager
 
 
 def test_zero_prediction_flip_rate_across_50_permutations_and_4_state_f1() -> None:
@@ -50,8 +50,8 @@ def test_temporal_cutoff_missing_date_and_retraction_masking(tmp_path: Path) -> 
 
     build_dir = tmp_path / "build"
     PKG25S4PartitionBuilder(num_partitions=2).build_from_records(records, build_dir)
-    storage = TieredGDriveStorageManager(
-        backend=MockDriveBackend(tmp_path / "drive"),
+    storage = TieredHubStorageManager(
+        backend=MockHubBackend(tmp_path / "hub"),
         nvme_cache_dir=tmp_path / "nvme",
         cache_size=4,
     )

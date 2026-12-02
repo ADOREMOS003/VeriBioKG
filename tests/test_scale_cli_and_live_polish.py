@@ -21,7 +21,7 @@ from src.cli import main as cli_main
 from src.engine.read_through import LogosKGProvEngine
 from src.mcp_gateway.clients import BiomedicalAPIClient
 from src.pkg_loader.ingest_pkg import PKG25S4PartitionBuilder, PKGTripleRecord
-from src.storage.gdrive_sync import MockDriveBackend, TieredGDriveStorageManager
+from src.storage.hf_sync import MockHubBackend, TieredHubStorageManager
 
 
 def test_out_of_core_non_inlined_sidecars_and_hub_beam_pruning(tmp_path: Path) -> None:
@@ -92,8 +92,8 @@ def test_out_of_core_non_inlined_sidecars_and_hub_beam_pruning(tmp_path: Path) -
     assert (build_dir / "entities.parquet").exists()
     assert (build_dir / "partition_map.npy").exists()
 
-    storage = TieredGDriveStorageManager(
-        backend=MockDriveBackend(tmp_path / "ooc_drive"),
+    storage = TieredHubStorageManager(
+        backend=MockHubBackend(tmp_path / "ooc_hub"),
         nvme_cache_dir=tmp_path / "ooc_nvme",
         cache_size=4,
     )
@@ -188,7 +188,7 @@ def test_turnkey_cli_ingest_and_query_end_to_end(
 ) -> None:
     raw_dir = tmp_path / "raw_table_c"
     out_dir = tmp_path / "built_shards"
-    drive_dir = tmp_path / "mounted_drive"
+    store_dir = tmp_path / "hf_local_store"
     nvme_dir = tmp_path / "nvme_cache"
 
     write_sample_pkg25s4_table_c(raw_dir)
@@ -204,8 +204,8 @@ def test_turnkey_cli_ingest_and_query_end_to_end(
             "4",
             "--inline-vocab-limit",
             "0",
-            "--drive-dir",
-            str(drive_dir),
+            "--store-dir",
+            str(store_dir),
             "--nvme-cache-dir",
             str(nvme_dir),
         ]
@@ -218,8 +218,8 @@ def test_turnkey_cli_ingest_and_query_end_to_end(
     rc_qry = cli_main(
         [
             "query",
-            "--drive-dir",
-            str(drive_dir),
+            "--store-dir",
+            str(store_dir),
             "--nvme-cache-dir",
             str(nvme_dir),
             "--seed",

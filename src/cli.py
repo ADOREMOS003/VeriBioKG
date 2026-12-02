@@ -1,11 +1,11 @@
 """
-Turnkey Command-Line Interface (`logoskg-prov`).
+Turnkey Command-Line Interface (`biologos`).
 
 Subcommands:
-  - `logoskg-prov ingest`:    Out-of-core streaming `PKG25S4` Table C TSV -> CSR/Arrow shards + Drive sync
-  - `logoskg-prov query`:     Execute k-hop signed How-provenance queries + 4-state conflict separation
-  - `logoskg-prov benchmark`: Run Track A (closed-pack + 50x permutations) and/or Track B (open-world)
-  - `logoskg-prov mcp-serve`: Launch the FastMCP biomedical gateway server
+  - `biologos ingest`:    Out-of-core streaming `PKG25S4` Table C TSV -> CSR/Arrow shards + Hugging Face Hub sync
+  - `biologos query`:     Execute k-hop signed How-provenance queries + 4-state conflict separation
+  - `biologos benchmark`: Run Track A (closed-pack + 50x permutations) and/or Track B (open-world)
+  - `biologos mcp-serve`: Launch the FastMCP biomedical gateway server
 """
 
 from __future__ import annotations
@@ -23,7 +23,12 @@ from src.engine.read_through import LogosKGProvEngine
 from src.mcp_gateway.clients import BiomedicalAPIClient
 from src.mcp_gateway.server import create_biomedical_mcp_server
 from src.pkg_loader.ingest_pkg import PKG25S4PartitionBuilder
-from src.storage.gdrive_sync import MountedDriveBackend, TieredGDriveStorageManager
+from src.storage.hf_sync import (
+    HuggingFaceHubBackend,
+    LocalStoreBackend,
+    StorageBackend,
+    TieredHubStorageManager,
+)
 
 
 def _format_polynomial_summary(poly: HowPolynomial, eval_mode: str) -> Dict[str, Any]:
@@ -49,6 +54,16 @@ def _format_polynomial_summary(poly: HowPolynomial, eval_mode: str) -> Dict[str,
     }
 
 
+def _resolve_cli_backend(args: argparse.Namespace) -> Optional[StorageBackend]:
+    store_dir = getattr(args, "store_dir", None)
+    hf_repo = getattr(args, "hf_repo", None)
+    if store_dir:
+        return LocalStoreBackend(Path(store_dir))
+    if hf_repo:
+        return HuggingFaceHubBackend(repo_id=hf_repo)
+    return None
+
+
 def _cmd_ingest(args: argparse.Namespace) -> int:
     builder = PKG25S4PartitionBuilder(
         num_partitions=args.partitions,
@@ -58,9 +73,9 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
     manifest = builder.build_from_table_c_dir(Path(args.raw_dir), Path(args.out_dir))
 
     published_to: Optional[str] = None
-    if args.drive_dir:
-        backend = MountedDriveBackend(Path(args.drive_dir))
-        storage = TieredGDriveStorageManager(
+    backend = _resolve_cli_backend(args)
+    if backend is not None:
+        storage = TieredHubStorageManager(
             backend=backend,
             nvme_cache_dir=Path(args.nvme_cache_dir) if args.nvme_cache_dir else None,
         )
@@ -77,15 +92,15 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
         "total_base_triplets": manifest["total_base_triplets"],
         "vocab_inlined": manifest["vocab_inlined"],
         "out_dir": str(Path(args.out_dir).resolve()),
-        "published_to_drive": published_to,
+        "published_to_hub": published_to,
     }
     print(json.dumps(summary, indent=2))
     return 0
 
 
 def _cmd_query(args: argparse.Namespace) -> int:
-    backend = MountedDriveBackend(Path(args.drive_dir)) if args.drive_dir else None
-    storage = TieredGDriveStorageManager(
+    backend = _resolve_cli_backend(args)
+    storage = TieredHubStorageManager(
         backend=backend,
         nvme_cache_dir=Path(args.nvme_cache_dir) if args.nvme_cache_dir else None,
         cache_size=args.cache_size,
@@ -153,9 +168,10 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
 def _cmd_mcp_serve(args: argparse.Namespace) -> int:
     client = BiomedicalAPIClient()
     engine: Optional[LogosKGProvEngine] = None
-    if args.drive_dir:
-        storage = TieredGDriveStorageManager(
-            backend=MountedDriveBackend(Path(args.drive_dir)),
+    backend = _resolve_cli_backend(args)
+    if backend is not None:
+        storage = TieredHubStorageManager(
+            backend=backend,
             nvme_cache_dir=Path(args.nvme_cache_dir) if args.nvme_cache_dir else None,
         )
         engine = LogosKGProvEngine(storage=storage, api_client=client)
@@ -186,7 +202,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=50_000,
         help="Max entities to inline in manifest.json before switching purely to Parquet/NPY sidecars",
     )
-    p_ing.add_argument("--drive-dir", default=None, help="Optional Google Drive root to publish shards")
+    p_ing.add_argument("--hf-repo", default=None, help="Hugging Face Dataset repo ID, e.g. ADOREMOS003/BioLogos-PKG25S4")
+    p_ing.add_argument("--store-dir", default=None, help="Local dataset store directory")
     p_ing.add_argument("--nvme-cache-dir", default=None, help="Optional local NVMe staging cache path")
     p_ing.set_defaults(func=_cmd_ingest)
 
@@ -194,7 +211,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_qry = sub.add_parser(
         "query", help="Execute multi-hop signed How-provenance query and 4-state conflict separation"
     )
-    p_qry.add_argument("--drive-dir", default=None, help="Drive/storage root containing g_base_partitions/")
+    p_qry.add_argument("--hf-repo", default=None, help="Hugging Face Dataset repo ID, e.g. ADOREMOS003/BioLogos-PKG25S4")
+    p_qry.add_argument("--store-dir", default=None, help="Local dataset store directory")
     p_qry.add_argument("--nvme-cache-dir", default=None, help="Local NVMe LRU cache directory")
     p_qry.add_argument("--seed", action="append", required=True, help="Seed entity name (repeatable)")
     p_qry.add_argument("--target", default=None, help="Optional target entity for 4-state conflict report")
@@ -222,7 +240,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
     # mcp-serve
     p_mcp = sub.add_parser("mcp-serve", help="Start the FastMCP biomedical gateway server")
-    p_mcp.add_argument("--drive-dir", default=None, help="Optional Drive root to attach live LogosKGProvEngine")
+    p_mcp.add_argument("--hf-repo", default=None, help="Hugging Face Dataset repo ID, e.g. ADOREMOS003/BioLogos-PKG25S4")
+    p_mcp.add_argument("--store-dir", default=None, help="Local dataset store directory")
     p_mcp.add_argument("--nvme-cache-dir", default=None, help="Optional local NVMe cache directory")
     p_mcp.add_argument("--transport", default="stdio", choices=["stdio", "sse"])
     p_mcp.set_defaults(func=_cmd_mcp_serve)

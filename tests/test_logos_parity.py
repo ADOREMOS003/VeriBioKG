@@ -16,7 +16,7 @@ import pytest
 from src.engine.read_through import LogosKGProvEngine
 from src.logos_ref.partitioner import LogosKGBooleanReference
 from src.pkg_loader.ingest_pkg import PKG25S4PartitionBuilder, PKGTripleRecord
-from src.storage.gdrive_sync import MockDriveBackend, TieredGDriveStorageManager
+from src.storage.hf_sync import MockHubBackend, TieredHubStorageManager
 
 
 SCRATCH_LOGOSKG_ROOT = Path(
@@ -65,8 +65,8 @@ def test_boolean_projection_jaccard_1_00_vs_logoskg_reference(tmp_path: Path) ->
     # Build partitioned LogosKG-Prov (4 partitions, LRU cache_size=2 to force shard swapping)
     build_dir = tmp_path / "build"
     PKG25S4PartitionBuilder(num_partitions=4).build_from_records(records, build_dir)
-    storage = TieredGDriveStorageManager(
-        backend=MockDriveBackend(tmp_path / "drive"),
+    storage = TieredHubStorageManager(
+        backend=MockHubBackend(tmp_path / "hub"),
         nvme_cache_dir=tmp_path / "nvme",
         cache_size=2,
     )
@@ -151,8 +151,8 @@ def test_direct_parity_against_cloned_upstream_logoskg_and_logoskglarge(
 
     build_dir = tmp_path / "build_upstream"
     PKG25S4PartitionBuilder(num_partitions=4).build_from_records(records, build_dir)
-    storage = TieredGDriveStorageManager(
-        backend=MockDriveBackend(tmp_path / "drive_up"),
+    storage = TieredHubStorageManager(
+        backend=MockHubBackend(tmp_path / "hub_up"),
         nvme_cache_dir=tmp_path / "nvme_up",
         cache_size=2,
     )

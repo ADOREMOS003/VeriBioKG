@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Set
 from src.conflict_eval.provenance_separator import ConflictState, compute_macro_f1
 from src.engine.read_through import LogosKGProvEngine
 from src.pkg_loader.ingest_pkg import PKG25S4PartitionBuilder, PKGTripleRecord
-from src.storage.gdrive_sync import MockDriveBackend, TieredGDriveStorageManager
+from src.storage.hf_sync import MockHubBackend, TieredHubStorageManager
 
 
 @dataclass
@@ -345,14 +345,14 @@ def run_track_a_benchmark(num_permutations: int = 50, seed: int = 20261202) -> D
     ) as tmp_root:
         root = Path(tmp_root)
         build_dir = root / "build_parts"
-        drive_dir = root / "mock_drive"
+        hub_dir = root / "mock_hub"
         nvme_dir = root / "nvme_cache"
 
         builder = PKG25S4PartitionBuilder(num_partitions=2)
         builder.build_from_records(build_contaminated_base_records(), build_dir)
 
-        storage = TieredGDriveStorageManager(
-            backend=MockDriveBackend(drive_dir),
+        storage = TieredHubStorageManager(
+            backend=MockHubBackend(hub_dir),
             nvme_cache_dir=nvme_dir,
             cache_size=4,
         )
