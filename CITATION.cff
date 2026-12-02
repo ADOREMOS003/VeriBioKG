@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+title: "BioLogos: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine"
+message: "If you use BioLogos in your research, please cite this repository and its foundational works."
+type: software
+version: 0.1.0
+date-released: 2026-12-02
+license: MIT
+authors:
+  - family-names: Adoremos
+    given-names: I.
+    alias: ADOREMOS003
+repository-code: "https://github.com/ADOREMOS003/BioLogos"
+keywords:
+  - biomedical-knowledge-graphs
+  - how-provenance
+  - semiring-provenance
+  - graph-rag
+  - conflict-resolution
+  - pubmed-knowledge-graph
+references:
+  - type: article
+    title: "LogosKG: Efficient and Scalable Graph Retrieval"
+    authors:
+      - family-names: Cheng
+        given-names: He
+      - family-names: Gao
+        given-names: Yanjun
+    year: 2026
+    url: "https://arxiv.org/abs/2604.18913"
+  - type: conference-paper
+    title: "Provenance Semirings"
+    authors:
+      - family-names: Green
+        given-names: Todd J.
+      - family-names: Karvounarakis
+        given-names: Grigoris
+      - family-names: Tannen
+        given-names: Val
+    year: 2007
+    doi: "10.1145/1265530.1265535"
+  - type: article
+    title: "Biomedical Evidence Conflicts Benchmark"
+    year: 2026
+    url: "https://arxiv.org/abs/2611.41125"

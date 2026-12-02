@@ -1,0 +1,23 @@
+/target/
+/.venv/
+/.pytest_cache/
+/.pytest_tmp*/
+__pycache__/
+*.pyc
+*.pyd
+*.so
+*.egg-info/
+dist/
+build/
+
+# Secrets & local environment
+.env
+credentials.json
+token.json
+
+# Large data & generated partitions (keep sample_pkg25s4 & .gitkeep)
+/data/raw_pkg25s4/*
+!/data/raw_pkg25s4/.gitkeep
+/data/partitions/*
+!/data/partitions/.gitkeep
+/.cache/

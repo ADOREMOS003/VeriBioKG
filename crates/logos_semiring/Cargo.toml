@@ -1,0 +1,18 @@
+[package]
+name = "logos_semiring"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dual Signed How-Provenance Polynomial Semiring (N[X]^+, N[X]^-) and Two-Stage LogosKG CSR Hop Kernel"
+
+[lib]
+name = "logos_semiring"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+python = ["dep:pyo3"]
+extension-module = ["python", "pyo3/extension-module"]
+
+[dependencies]
+pyo3 = { version = "0.22", features = ["abi3-py311"], optional = true }

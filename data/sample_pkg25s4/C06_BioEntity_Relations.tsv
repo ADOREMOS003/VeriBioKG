@@ -1,0 +1,15 @@
+Head	Relation	Tail	HeadType	TailType	SourceID	PubYYYYMM	Sign	Weight	TaxID	CellTypeID	AssayTier	IsRetracted
+rs113488022	activates_kinase	BRAF	mutation	gene/protein	PMID:38100001	202406	1	0.96	9606	501	2	0
+BRAF	inhibited_by_drug	Dabrafenib	gene/protein	drug/chemical	PMID:38100002	202502	-1	0.97	9606	501	3	0
+BRAF	inhibited_by_drug	Sorafenib_Retracted	gene/protein	drug/chemical	PMID:38100003	202411	-1	0.90	9606	501	2	1
+A375_Melanoma_Line	derived_from_cell_type	Melanocyte	cell_line	cell_type	PMID:38100001	202406	1	0.92	9606	501	2	0
+Melanocyte	present_in_species	Homo_sapiens	cell_type	species	PMID:38100001	202406	1	0.99	9606	501	2	0
+BRAF_Promoter	transcribes_into	BRAF_mRNA	DNA	RNA	PMID:38100001	202406	1	0.94	9606	501	2	0
+BRAF_mRNA	drives_disease	Metastatic_Melanoma	RNA	disease	PMID:38100001	202406	1	0.91	9606	501	2	0
+IL6_Blockade	modulates_phenotype	Mucosal_Healing	drug/chemical	disease	PMID:40030001	202601	1	0.89	10090	310	2	0
+IL6_Blockade	modulates_phenotype	Mucosal_Healing	drug/chemical	disease	PMID:40030002	202603	-1	0.94	9606	410	3	0
+IL6_Blockade	modulates_phenotype	Mucosal_Healing	drug/chemical	disease	PMID:40030003	202605	-1	0.88	9606	410	2	0
+SGLT2_Inhibitor	affects_clinical_endpoint	HFpEF_Survival	drug/chemical	disease	PMID:40040001	202601	1	0.97	9606	700	3	0
+SGLT2_Inhibitor	affects_clinical_endpoint	HFpEF_Survival	drug/chemical	disease	PMID:40040002	202602	1	0.96	9606	700	3	0
+SGLT2_Inhibitor	affects_clinical_endpoint	HFpEF_Survival	drug/chemical	disease	PMID:40040003	202603	-1	0.72	9606	700	1	0
+SGLT2_Inhibitor	affects_clinical_endpoint	HFpEF_Survival	drug/chemical	disease	PMID:40040004	202604	1	0.92	9606	700	2	0

@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "biologos": {
+      "command": "biologos",
+      "args": [
+        "mcp-serve",
+        "--transport",
+        "stdio"
+      ],
+      "env": {
+        "NCBI_API_KEY": "your_ncbi_api_key_here",
+        "LOGOSKG_DRIVE_DIR": "G:/My Drive/LogosKG_Prov"
+      }
+    }
+  }
+}

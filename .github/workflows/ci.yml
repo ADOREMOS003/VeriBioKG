@@ -1,0 +1,61 @@
+name: BioLogos CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install uv and Python 3.12
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+
+      - name: Create venv and install Python dependencies
+        shell: bash
+        run: |
+          uv venv .venv --python 3.12
+          uv pip install --python .venv/bin/python numpy scipy pyarrow pydantic httpx fastmcp pytest maturin networkx numba || \
+          uv pip install --link-mode=copy --python .venv/Scripts/python.exe numpy scipy pyarrow pydantic httpx fastmcp pytest maturin networkx numba
+
+      - name: Run Rust unit tests
+        run: cargo test --locked
+
+      - name: Build PyO3 extension via maturin
+        shell: bash
+        run: |
+          unset CONDA_PREFIX || true
+          if [ -x ".venv/bin/maturin" ]; then
+            VIRTUAL_ENV="$PWD/.venv" .venv/bin/maturin develop --release --manifest-path crates/logos_semiring/Cargo.toml --features extension-module
+          else
+            VIRTUAL_ENV="$PWD/.venv" .venv/Scripts/maturin.exe develop --release --manifest-path crates/logos_semiring/Cargo.toml --features extension-module
+          fi
+
+      - name: Run Python test suite & runnable tutorials
+        shell: bash
+        run: |
+          if [ -x ".venv/bin/pytest" ]; then
+            .venv/bin/pytest -v
+            .venv/bin/python tutorials/examples/01_quickstart_provenance.py
+            .venv/bin/python tutorials/examples/02_conflict_and_temporal_audit.py
+          else
+            .venv/Scripts/pytest.exe -v
+            .venv/Scripts/python.exe tutorials/examples/01_quickstart_provenance.py
+            .venv/Scripts/python.exe tutorials/examples/02_conflict_and_temporal_audit.py
+          fi

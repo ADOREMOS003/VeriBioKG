@@ -1,0 +1,3 @@
+NCT_ID	Intervention	Condition	Phase	UpdatedYYYYMM	OutcomeSign	Weight	TaxID
+NCT05000111	Trametinib	Metastatic_Melanoma	Phase 2	202504	1	0.93	9606
+NCT06123456	Dabrafenib	Metastatic_Melanoma	Phase 3	202609	1	0.98	9606

@@ -1,0 +1,71 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "biologos"
+version = "0.1.0"
+description = "BioLogos: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT (Core) / CC BY-NC 4.0 (Adapted LogosKG Partitioning & CSR Layout)" }
+keywords = [
+    "knowledge-graph",
+    "provenance",
+    "semiring",
+    "biomedical-ai",
+    "rag",
+    "graphrag",
+    "pubmed",
+    "fastmcp",
+    "pyo3",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    "numpy>=1.26.0",
+    "scipy>=1.12.0",
+    "pyarrow>=15.0.0",
+    "pydantic>=2.6.0",
+    "httpx>=0.27.0",
+    "fastmcp>=0.4.0",
+]
+
+[project.scripts]
+biologos = "biologos.cli:main"
+logoskg-prov = "biologos.cli:main"
+
+[project.optional-dependencies]
+gdrive = [
+    "google-api-python-client>=2.120.0",
+    "google-auth-httplib2>=0.2.0",
+    "google-auth-oauthlib>=1.2.0",
+]
+notebooks = [
+    "jupyterlab>=4.1.0",
+    "ipykernel>=6.29.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "maturin>=1.7.0",
+]
+
+[tool.maturin]
+manifest-path = "crates/logos_semiring/Cargo.toml"
+module-name = "logos_semiring"
+python-packages = ["biologos", "logoskg_prov", "src", "benchmarks"]
+features = ["extension-module"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q --basetemp=.pytest_tmp"
