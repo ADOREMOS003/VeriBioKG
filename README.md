@@ -1,7 +1,7 @@
 # BioLogos
 
 <p align="center">
-  <strong>A Biomedical Knowledge Graph for Finding and Resolving Conflicting Research</strong><br/>
+  <strong>A Biomedical Knowledge Graph for Finding and Tracing Conflicting Research</strong><br/>
   <em>Paper-Level Citations &middot; PubMed Data &middot; Fast Local Search &middot; Live Updates</em>
 </p>
 
