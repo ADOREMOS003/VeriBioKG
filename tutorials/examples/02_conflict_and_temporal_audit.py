@@ -1,12 +1,12 @@
 """
-Tutorial 02: Temporal Cutoffs & 4-State Conflict Separation
-(`tutorials/examples/02_conflict_and_temporal_audit.py`).
+Tutorial 02: Date Cutoffs & Conflicting Studies
+(`tutorials/examples/02_conflict_and_temporal_audit.py`)
 
-Demonstrates:
-  1. Temporal cutoff T_0 = 202508 masking post-cutoff trial NCT06123456 (202609) in O(1).
-  2. Non-reductive APPARENT_CONFLICT separation across Mouse (10090) vs Human (9606).
-  3. SUBSTANTIVE_CONFLICT adjudication in shared Human cardiomyocyte scope (9606, 700),
-     weighing Phase III trials above preprints while retaining opposing PMIDs under `limitations`.
+Shows how BioLogos filters by date and handles disagreements between studies:
+  1. Set a date cutoff (August 2025) to hide newer trials like NCT06123456 (September 2026).
+  2. Separate results from different contexts (Mouse vs. Human) as `APPARENT_CONFLICT`.
+  3. Handle direct disagreements in human heart cells as `SUBSTANTIVE_CONFLICT`,
+     prioritizing Phase III trials over preprints while listing opposing papers under `limitations`.
 """
 
 from __future__ import annotations
