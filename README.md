@@ -146,48 +146,45 @@ biologos mcp-serve --local-dir data/partitions/pkg25s4 --transport stdio
 
 ---
 
-## Repository Structure
+### Repository Structure
 
 ```text
 BioLogos/
-├── .agent/skills/leakage-audit/    # Enforces zero temporal/PMID leakage & 0.0% permutation flips
-├── .github/workflows/ci.yml        # Automated Ubuntu + Windows CI (cargo + maturin + pytest)
-├── benchmarks/                     # Track A (closed-pack 4-state F1) & Track B (open-world)
-├── biologos/                       # Ergonomic public Python SDK & CLI wrapper
-├── crates/logos_semiring/          # Rust + PyO3 N[X]^2 semiring & ColumnarProvGraph CSR kernel
+├── .agent/skills/leakage-audit/  # Checks for data leakage and order bias
+├── .github/workflows/ci.yml      # Automated tests for Ubuntu and Windows
+├── benchmarks/                   # Conflict-handling and live-query benchmarks
+├── biologos/                     # Main Python package and CLI
+├── crates/logos_semiring/        # High-speed Rust graph engine
 ├── data/
-│   ├── sample_pkg25s4/             # Committed runnable Table C dataset (all 9 bio-entity classes)
-│   ├── raw_pkg25s4/                # Staging dir for full PKG25S4 TSVs (gitignored)
-│   └── partitions/                 # Local CSR shard output dir (gitignored)
-├── logoskg_prov/                   # Backward-compatible import alias package
-├── notebooks/                      # Interactive walkthrough Jupyter notebooks
-├── scripts/                        # Cross-platform setup & PowerShell task runners
-├── src/                            # Core modular engine, storage, loader, conflict & MCP code
-├── tests/                          # Unit, parity (Jaccard=1.00), WAL, leakage & scale test suites
-└── tutorials/examples/             # Runnable Python quickstarts & FastMCP server recipe
+│   ├── sample_pkg25s4/           # Ready-to-run sample dataset
+│   ├── raw_pkg25s4/              # Full raw PubMed data files (gitignored)
+│   └── partitions/               # Local graph shards (gitignored)
+├── logoskg_prov/                 # Compatibility wrapper for older imports
+├── notebooks/                    # Interactive Jupyter notebook walkthroughs
+├── scripts/                      # Setup and helper scripts
+├── src/                          # Core engine, storage, data loaders, conflict logic, and MCP tools
+├── tests/                        # Unit, accuracy, leakage, and scale tests
+└── tutorials/examples/           # Python quickstarts and MCP server examples
 ```
 
----
+### Verified Guarantees
 
-## Verified Guarantees
+| What Is Tested | Test File | Result |
+| --- | --- | --- |
+| **Match with LogosKG** | [tests/test_logos_parity.py](https://github.com/ADOREMOS003/BioLogos/blob/main/tests/test_logos_parity.py) | 100% agreement with reference backends (`Jaccard = 1.00`) |
+| **Evidence Math Consistency** | [crates/logos_semiring/src/lib.rs](https://github.com/ADOREMOS003/BioLogos/blob/main/crates/logos_semiring/src/lib.rs), [tests/test_semiring_laws.py](https://github.com/ADOREMOS003/BioLogos/blob/main/tests/test_semiring_laws.py) | Exact match across all 4 evaluation rules (error `< 1e-12`) |
+| **Order Independence** | [benchmarks/track_a_conflict_pack.py](https://github.com/ADOREMOS003/BioLogos/blob/main/benchmarks/track_a_conflict_pack.py) | 0% result changes across 50 shuffled runs (0/196), `Macro-F1 = 1.00` |
+| **Repeat Query Speed** | [benchmarks/track_b_open_world.py](https://github.com/ADOREMOS003/BioLogos/blob/main/benchmarks/track_b_open_world.py) | Under 0.15 ms for cached 3-hop queries, 0 network calls |
 
-| Property | Verification Target | Measured Result |
-| :--- | :--- | :--- |
-| **Boolean Hop Parity vs. `LogosKG`** | [`tests/test_logos_parity.py`](tests/test_logos_parity.py) | `Jaccard = 1.00` (`scipy`, `numba`, `LogosKGLarge`) |
-| **$\mathbb{N}[X]$ Semiring & $x_t^2$ Laws** | [`crates/logos_semiring/src/lib.rs`](crates/logos_semiring/src/lib.rs), [`tests/test_semiring_laws.py`](tests/test_semiring_laws.py) | Exact parity ($< 10^{-12}$) across all 4 homomorphisms |
-| **Document-Order Invariance (50x)** | [`benchmarks/track_a_conflict_pack.py`](benchmarks/track_a_conflict_pack.py) | **`0.0%` flip rate** (`0/196`), `Macro-F1 = 1.00` |
-| **Warm Read-Through Latency** | [`benchmarks/track_b_open_world.py`](benchmarks/track_b_open_world.py) | **`< 0.15 ms`** warm 3-hop hit, **`0` HTTP calls** |
+### Licensing & Attribution
 
----
+- **Core Code** (`crates/logos_semiring/`, `biologos/`, `src/conflict_eval/`, `src/engine/`, `src/storage/`, `src/pkg_loader/`, `src/mcp_gateway/`): Open-sourced under the [MIT License](https://github.com/ADOREMOS003/BioLogos/blob/main/LICENSE).
+- **Adapted LogosKG Code** (`src/logos_ref/`): Adapted from [LARK-NLP-Lab/LogosKG](https://github.com/LARK-NLP-Lab/LogosKG) (Cheng et al., ACL 2026) under **CC BY-NC 4.0** (academic and non-commercial research).
+- See [LICENSE_INFO.md](https://github.com/ADOREMOS003/BioLogos/blob/main/LICENSE_INFO.md) for the full module and dataset license breakdown.
 
-## Licensing & Attribution
+### Citation
 
-- **Core Codebase (`crates/logos_semiring/`, `biologos/`, `src/conflict_eval/`, `src/engine/`, `src/storage/`, `src/pkg_loader/`, `src/mcp_gateway/`):** Licensed under the [MIT License](LICENSE).
-- **Adapted `LogosKG` Partitioning & CSR Layout (`src/logos_ref/`):** Adapted from [`LARK-NLP-Lab/LogosKG`](https://github.com/LARK-NLP-Lab/LogosKG) (Cheng et al., ACL 2026) under **CC BY-NC 4.0** (academic/non-commercial research). See [`LICENSE_INFO.md`](LICENSE_INFO.md) for the complete module & data license breakdown.
-
-## Citation
-
-If you use `BioLogos` in your research, please cite this repository via GitHub's **"Cite this repository"** button ([`CITATION.cff`](CITATION.cff)):
+If you use BioLogos in your research, please cite it using GitHub's **Cite this repository** button ([CITATION.cff](https://github.com/ADOREMOS003/BioLogos/blob/main/CITATION.cff)):
 
 ```bibtex
 @software{adoremos_biologos_2026,

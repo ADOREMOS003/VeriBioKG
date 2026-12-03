@@ -1,5 +1,5 @@
 """
-Tutorial 01: Quickstart Signed How-Provenance Queries (`tutorials/examples/01_quickstart_provenance.py`).
+Tutorial 01: Quickstart (`tutorials/examples/01_quickstart_provenance.py`)
 
 Demonstrates the ergonomic `biologos` SDK on the committed `data/sample_pkg25s4/` dataset:
   1. Import local Table C TSVs or pre-built shards via `BioLogosEngine.from_local` (or `from_tsv_dir`).

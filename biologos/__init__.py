@@ -1,5 +1,5 @@
 """
-BioLogos: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine.
+BioLogos: Biomedical Knowledge Graph Engine with Paper-Level Evidence Tracking.
 
 Public Python SDK (`biologos`) exposing:
   - Engine & Read-Through Overlay (`BioLogosEngine`, `LogosKGProvEngine`, `QueryProvenanceResult`, `FrontierMissReason`)
@@ -10,7 +10,6 @@ Public Python SDK (`biologos`) exposing:
   - FastMCP Biomedical Gateway (`BiomedicalAPIClient`, `QuarantineGate`, `create_biomedical_mcp_server`)
   - Native Rust PyO3 Kernel (`logos_semiring`)
 """
-
 from __future__ import annotations
 
 import logos_semiring
