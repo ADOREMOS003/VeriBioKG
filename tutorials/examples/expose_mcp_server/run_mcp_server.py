@@ -4,13 +4,12 @@ Expose BioLogos as a FastMCP Biomedical Tool Server (`tutorials/examples/expose_
 Modeled after `snap-stanford/Biomni`'s `tutorials/examples/expose_biomni_server/run_mcp_server.py`.
 Usage:
     python tutorials/examples/expose_mcp_server/run_mcp_server.py --transport stdio
-    python tutorials/examples/expose_mcp_server/run_mcp_server.py --hf-repo ADOREMOS003/BioLogos-PKG25S4
+    python tutorials/examples/expose_mcp_server/run_mcp_server.py --local-dir data/partitions/pkg25s4
 """
 
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 from typing import Optional
 
 from biologos import (
@@ -23,6 +22,11 @@ from biologos import (
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Launch the BioLogos FastMCP Biomedical Gateway Server"
+    )
+    parser.add_argument(
+        "--local-dir",
+        default=None,
+        help="Local TSV directory or pre-built partition folder (defaults to local sample/partitions).",
     )
     parser.add_argument(
         "--hf-repo",
@@ -44,13 +48,16 @@ def main() -> None:
 
     api_client = BiomedicalAPIClient()
     engine: Optional[BioLogosEngine] = None
-    if args.hf_repo or args.store_dir:
+    if args.local_dir:
+        engine = BioLogosEngine.from_local(args.local_dir, api_client=api_client)
+    elif args.hf_repo or args.store_dir:
         engine = BioLogosEngine.from_hub(repo_id=args.hf_repo, store_dir=args.store_dir)
         engine.api_client = api_client
     else:
-        sample_dir = Path(__file__).resolve().parents[3] / "data" / "sample_pkg25s4"
-        if sample_dir.exists():
-            engine = BioLogosEngine.from_tsv_dir(sample_dir, api_client=api_client)
+        try:
+            engine = BioLogosEngine.from_local(api_client=api_client)
+        except FileNotFoundError:
+            engine = None
 
     mcp = create_biomedical_mcp_server(api_client=api_client, engine=engine)
     try:

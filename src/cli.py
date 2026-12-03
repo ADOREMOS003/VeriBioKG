@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Any, Dict, List, Optional
@@ -99,19 +100,36 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
 
 
 def _cmd_query(args: argparse.Namespace) -> int:
-    backend = _resolve_cli_backend(args)
-    storage = TieredHubStorageManager(
-        backend=backend,
-        nvme_cache_dir=Path(args.nvme_cache_dir) if args.nvme_cache_dir else None,
-        cache_size=args.cache_size,
+    api_client: Optional[BiomedicalAPIClient] = None
+    has_explicit_store = bool(
+        getattr(args, "store_dir", None)
+        or getattr(args, "hf_repo", None)
+        or os.environ.get("BIOLOGOS_STORE_DIR", "").strip()
+        or os.environ.get("BIOLOGOS_HF_REPO", "").strip()
     )
-    api_client = BiomedicalAPIClient() if args.read_through else None
-    engine = LogosKGProvEngine(
-        storage=storage,
-        api_client=api_client,
-        top_k_per_scope=args.top_k,
-        default_beam_width=args.beam_width,
-    )
+    if getattr(args, "local_dir", None) or not has_explicit_store:
+        engine = LogosKGProvEngine.from_local(
+            path=getattr(args, "local_dir", None),
+            nvme_cache_dir=args.nvme_cache_dir,
+            cache_size=args.cache_size,
+            top_k_per_scope=args.top_k,
+            default_beam_width=args.beam_width,
+            read_through=args.read_through,
+        )
+    else:
+        backend = _resolve_cli_backend(args)
+        storage = TieredHubStorageManager(
+            backend=backend,
+            nvme_cache_dir=Path(args.nvme_cache_dir) if args.nvme_cache_dir else None,
+            cache_size=args.cache_size,
+        )
+        api_client = BiomedicalAPIClient() if args.read_through else None
+        engine = LogosKGProvEngine(
+            storage=storage,
+            api_client=api_client,
+            top_k_per_scope=args.top_k,
+            default_beam_width=args.beam_width,
+        )
 
     try:
         res = engine.query_k_hop_provenance(
@@ -169,15 +187,34 @@ def _cmd_mcp_serve(args: argparse.Namespace) -> int:
     client = BiomedicalAPIClient()
     engine: Optional[LogosKGProvEngine] = None
     backend = _resolve_cli_backend(args)
-    if backend is not None:
+    if getattr(args, "local_dir", None):
+        engine = LogosKGProvEngine.from_local(
+            path=args.local_dir,
+            nvme_cache_dir=args.nvme_cache_dir,
+            api_client=client,
+        )
+    elif backend is not None:
         storage = TieredHubStorageManager(
             backend=backend,
             nvme_cache_dir=Path(args.nvme_cache_dir) if args.nvme_cache_dir else None,
         )
         engine = LogosKGProvEngine(storage=storage, api_client=client)
+    else:
+        try:
+            engine = LogosKGProvEngine.from_local(
+                nvme_cache_dir=args.nvme_cache_dir,
+                api_client=client,
+            )
+        except FileNotFoundError:
+            engine = None
 
     mcp = create_biomedical_mcp_server(api_client=client, engine=engine)
-    mcp.run(transport=args.transport)
+    try:
+        mcp.run(transport=args.transport)
+    finally:
+        if engine is not None:
+            engine.close()
+        client.close()
     return 0
 
 
@@ -211,7 +248,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_qry = sub.add_parser(
         "query", help="Execute multi-hop signed How-provenance query and 4-state conflict separation"
     )
-    p_qry.add_argument("--hf-repo", default=None, help="Hugging Face Dataset repo ID, e.g. ADOREMOS003/BioLogos-PKG25S4")
+    p_qry.add_argument(
+        "--local-dir",
+        default=None,
+        help="Local TSV directory or pre-built partition directory (defaults to local sample/partitions)",
+    )
+    p_qry.add_argument("--hf-repo", default=None, help="Optional Hugging Face Dataset repo ID, e.g. ADOREMOS003/BioLogos-PKG25S4")
     p_qry.add_argument("--store-dir", default=None, help="Local dataset store directory")
     p_qry.add_argument("--nvme-cache-dir", default=None, help="Local NVMe LRU cache directory")
     p_qry.add_argument("--seed", action="append", required=True, help="Seed entity name (repeatable)")
@@ -240,7 +282,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
     # mcp-serve
     p_mcp = sub.add_parser("mcp-serve", help="Start the FastMCP biomedical gateway server")
-    p_mcp.add_argument("--hf-repo", default=None, help="Hugging Face Dataset repo ID, e.g. ADOREMOS003/BioLogos-PKG25S4")
+    p_mcp.add_argument(
+        "--local-dir",
+        default=None,
+        help="Local TSV directory or pre-built partition directory (defaults to local sample/partitions)",
+    )
+    p_mcp.add_argument("--hf-repo", default=None, help="Optional Hugging Face Dataset repo ID, e.g. ADOREMOS003/BioLogos-PKG25S4")
     p_mcp.add_argument("--store-dir", default=None, help="Local dataset store directory")
     p_mcp.add_argument("--nvme-cache-dir", default=None, help="Optional local NVMe cache directory")
     p_mcp.add_argument("--transport", default="stdio", choices=["stdio", "sse"])

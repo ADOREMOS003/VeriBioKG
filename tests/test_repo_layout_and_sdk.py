@@ -58,6 +58,34 @@ def test_public_sdk_exports_and_sample_tsv_convenience_loader() -> None:
     assert not owned_tmp.exists()
 
 
+def test_from_local_tsv_and_zero_removed_storage_remnants() -> None:
+    # Default from_local() resolves local sample dataset offline without cloud access
+    engine = BioLogosEngine.from_local()
+    owned_tmp = engine._owned_temp_dir
+    assert owned_tmp is not None and owned_tmp.exists()
+    try:
+        res = engine.query_k_hop_provenance(
+            ["rs113488022"], hops=3, target_entity="NCT06123456"
+        )
+        assert res.target_conflict_report is not None
+        assert res.target_conflict_report["state"] == ConflictState.COMPATIBLE.value
+    finally:
+        engine.close()
+    assert not owned_tmp.exists()
+
+    # Zero deprecated cloud-drive remnants across repo docs, source, tutorials, and notebooks
+    forbidden_terms = ("google " + "drive", "g" + "drive")
+    for sub in ("README.md", "data/README.md", ".env.example", "notebooks/01_biologos_walkthrough.ipynb"):
+        text = (REPO_ROOT / sub).read_text(encoding="utf-8").lower()
+        for term in forbidden_terms:
+            assert term not in text
+    for py_dir in ("src", "biologos", "tutorials", "benchmarks"):
+        for py_file in (REPO_ROOT / py_dir).rglob("*.py"):
+            content = py_file.read_text(encoding="utf-8").lower()
+            for term in forbidden_terms:
+                assert term not in content, f"Found {term!r} in {py_file}"
+
+
 def test_runnable_tutorials_and_notebook_json_validity() -> None:
     tutorials = [
         REPO_ROOT / "tutorials" / "examples" / "01_quickstart_provenance.py",

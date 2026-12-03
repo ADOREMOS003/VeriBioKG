@@ -1,8 +1,8 @@
 # BioLogos
 
 <p align="center">
-  <strong>Traceable Multi-Hop Biomedical Reasoning &amp; Scientific Conflict Resolution in Rust + Python</strong><br/>
-  <em>Exact Paper-Level Provenance &middot; PubMed Knowledge Graph 2.1 (<code>PKG25S4</code>) &middot; Hugging Face Hub + Local SSD Cache &middot; Live NIH Read-Through</em>
+  <strong>A Traceable Multi-Hop Reasoning Engine to Trace Contradictory Evidence in Large Biomedical Datasets and Libraries</strong><br/>
+  <em>Exact Paper-Level Provenance &middot; PubMed Knowledge Graph 2.1 (<code>PKG25S4</code>) &middot; Local Dataset Import &amp; SSD Cache &middot; Live NIH Read-Through</em>
 </p>
 
 <p align="center">
@@ -27,10 +27,10 @@ Standard knowledge graphs tell you *whether* two biomedical concepts are connect
 flowchart TD
     Q(["Biomedical Query — e.g., BRAF V600E -> BRAF -> Dabrafenib -> Melanoma"]):::query
 
-    subgraph S1["1. Cloud-Backed Storage & Local SSD Cache"]
-        HUB["Hugging Face Hub Dataset (PubMed KG 2.1 + Delta Logs)"]:::storage
+    subgraph S1["1. Local Dataset Import & SSD Cache"]
+        LOC["Local Dataset Import (PubMed KG 2.1 TSVs / Built Shards / Optional HF Sync)"]:::storage
         NVME["Local SSD LRU Cache (SHA-256 Verified Shards)"]:::storage
-        HUB -->|"Stages active slices on demand"| NVME
+        LOC -->|"Stages active slices on demand"| NVME
     end
 
     subgraph S2["2. Rust Multi-Hop Provenance Engine (PyO3)"]
@@ -58,7 +58,7 @@ flowchart TD
     CHECK -->|"Yes — Cold Miss Only"| NIH
     NIH --> GATE
     GATE -->|"Updates live delta"| HOP
-    GATE -.->|"Async sync"| HUB
+    GATE -.->|"Persists WAL locally"| LOC
 
     classDef query fill:#eef2ff,stroke:#4f46e5,stroke-width:2px,color:#1e1b4b
     classDef storage fill:#e0f2fe,stroke:#0284c7,stroke-width:1.5px,color:#0c4a6e
@@ -69,7 +69,7 @@ flowchart TD
 ```
 
 ### How a Query Flows Through `BioLogos`
-1. **Cloud Storage, Local SSD Speed:** The full PubMed Knowledge Graph (`PKG25S4`) lives on Hugging Face Hub (`ADOREMOS003/BioLogos-PKG25S4`); only the active partitions needed for your query are staged to your local SSD and SHA-256 verified before memory-mapping.
+1. **Local Dataset Import, SSD Speed:** Import raw `PKG25S4` TSVs or pre-built partitions directly from disk (`BioLogosEngine.from_local(...)`)—with optional Hugging Face Hub sync—staging only active slices into a SHA-256-verified local SSD cache.
 2. **Rust Multi-Hop Paper Tracking:** Instead of passing `True`/`False` across hops, the Rust kernel builds exact algebraic evidence chains—keeping supporting (`P+`) and opposing (`P-`) papers separate while filtering retracted papers or future dates in $O(1)$ time.
 3. **Live NIH Updates Only When Needed:** If a query hits a gap, outdated papers, or an unresolved preclinical tie, `BioLogos` queries **PubTator 3.0**, **LitVar 2.0**, **PubMed**, and **ClinicalTrials.gov v2**, validates the new facts, and saves them to an append-only log so repeat queries finish in **`< 0.15 ms` with zero network calls**.
 4. **4-Way Scientific Conflict Separation (`0.0%` Order Bias):** Rather than guessing a noisy consensus, `BioLogos` separates context differences (**Apparent Conflict**, e.g., works in mice vs. fails in human cells) from genuine head-to-head disagreements (**Substantive Conflict**, weighing Phase II/III trials over preprints while preserving opposing PMIDs under `limitations`).
@@ -109,7 +109,7 @@ Run directly on the included [`data/sample_pkg25s4/`](data/sample_pkg25s4) mini 
 ```python
 from biologos import BioLogosEngine
 
-engine = BioLogosEngine.from_tsv_dir("data/sample_pkg25s4", num_partitions=4)
+engine = BioLogosEngine.from_local("data/sample_pkg25s4", num_partitions=4)
 try:
     # 1. Multi-hop translational chain: rs113488022 -> BRAF -> Dabrafenib -> NCT06123456
     res = engine.query_k_hop_provenance(["rs113488022"], hops=3, target_entity="NCT06123456")
@@ -134,14 +134,14 @@ make jupyterlab  # Open notebooks/01_biologos_walkthrough.ipynb
 ## Turnkey CLI (`biologos`)
 
 ```bash
-# Stream PKG25S4 Table C TSVs out-of-core into 64 degree-balanced shards & publish to Hugging Face Hub
-biologos ingest --raw-dir data/raw_pkg25s4 --out-dir data/partitions/pkg25s4 --partitions 64 --hf-repo ADOREMOS003/BioLogos-PKG25S4
+# Import local PKG25S4 Table C TSVs out-of-core into 64 degree-balanced local shards
+biologos ingest --raw-dir data/raw_pkg25s4 --out-dir data/partitions/pkg25s4 --partitions 64
 
-# Query with O(1) temporal cutoff T_0 = 202508, hub beam pruning, and cold-miss MCP read-through
-biologos query --hf-repo ADOREMOS003/BioLogos-PKG25S4 --seed rs113488022 --target NCT06123456 --hops 3 --cutoff 202508 --beam-width 2000 --read-through
+# Query directly from local shards or TSVs with O(1) temporal cutoff, beam pruning & MCP read-through
+biologos query --local-dir data/partitions/pkg25s4 --seed rs113488022 --target NCT06123456 --hops 3 --cutoff 202508 --beam-width 2000 --read-through
 
 # Expose all 4 FastMCP tools (PubTator 3.0, LitVar 2.0, PubMed, ClinicalTrials.gov v2)
-biologos mcp-serve --transport stdio
+biologos mcp-serve --local-dir data/partitions/pkg25s4 --transport stdio
 ```
 
 ---

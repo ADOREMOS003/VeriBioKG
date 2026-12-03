@@ -741,6 +741,97 @@ class LogosKGProvEngine:
         engine._owns_api_client = api_client is not None
         return engine
 
+    @classmethod
+    def from_local(
+        cls,
+        path: Optional[Union[str, Path]] = None,
+        nvme_cache_dir: Optional[Union[str, Path]] = None,
+        num_partitions: int = 4,
+        cache_size: int = 8,
+        top_k_per_scope: int = 8,
+        default_beam_width: Optional[int] = None,
+        read_through: bool = False,
+        api_client: Optional[BiomedicalAPIClient] = None,
+    ) -> "LogosKGProvEngine":
+        """
+        Import and open a local `BioLogosEngine` from disk with zero cloud dependencies.
+
+        Automatically detects:
+          - Pre-built partition directories (`<path>/manifest.json`)
+          - Local dataset store directories (`<path>/g_base_partitions/manifest.json`)
+          - Raw `PKG25S4` Table C `.tsv` directories (e.g., `data/sample_pkg25s4`)
+
+        When `path` is omitted, searches `./data/partitions/pkg25s4`, `./data/raw_pkg25s4`,
+        and `./data/sample_pkg25s4`.
+        """
+        repo_root = Path(__file__).resolve().parents[2]
+        if path is None:
+            search_roots = [Path.cwd(), repo_root]
+            resolved_path: Optional[Path] = None
+            for sub in ("data/partitions/pkg25s4",):
+                for base in search_roots:
+                    cand = base / sub
+                    if (cand / "manifest.json").is_file() or (
+                        cand / "g_base_partitions" / "manifest.json"
+                    ).is_file():
+                        resolved_path = cand
+                        break
+                if resolved_path is not None:
+                    break
+            if resolved_path is None:
+                for sub in ("data/raw_pkg25s4", "data/sample_pkg25s4"):
+                    for base in search_roots:
+                        cand = base / sub
+                        if cand.is_dir() and any(cand.glob("*.tsv")):
+                            resolved_path = cand
+                            break
+                    if resolved_path is not None:
+                        break
+            if resolved_path is None:
+                raise FileNotFoundError(
+                    "No local BioLogos partition directory or Table C TSV dataset found."
+                )
+            local_path = resolved_path
+        else:
+            local_path = Path(path)
+
+        resolved_client = api_client or (BiomedicalAPIClient() if read_through else None)
+        owns_client = api_client is None and resolved_client is not None
+
+        if (local_path / "manifest.json").is_file() or (
+            local_path / "g_base_partitions" / "manifest.json"
+        ).is_file():
+            backend = LocalStoreBackend(local_path)
+            storage = TieredHubStorageManager(
+                backend=backend,
+                nvme_cache_dir=Path(nvme_cache_dir) if nvme_cache_dir is not None else None,
+                cache_size=cache_size,
+            )
+            engine = cls(
+                storage=storage,
+                api_client=resolved_client,
+                top_k_per_scope=top_k_per_scope,
+                default_beam_width=default_beam_width,
+            )
+            engine._owns_api_client = owns_client
+            return engine
+
+        if local_path.is_dir() and any(local_path.glob("*.tsv")):
+            engine = cls.from_tsv_dir(
+                local_path,
+                work_dir=nvme_cache_dir,
+                num_partitions=num_partitions,
+                top_k_per_scope=top_k_per_scope,
+                default_beam_width=default_beam_width,
+                api_client=resolved_client,
+            )
+            engine._owns_api_client = owns_client
+            return engine
+
+        raise FileNotFoundError(
+            f"No BioLogos manifest.json or Table C .tsv files found in local path: {local_path}"
+        )
+
     def close(self) -> None:
         self._rust_base_lru.clear()
         self._partition_map_mmap = None

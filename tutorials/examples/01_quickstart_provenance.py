@@ -2,7 +2,7 @@
 Tutorial 01: Quickstart Signed How-Provenance Queries (`tutorials/examples/01_quickstart_provenance.py`).
 
 Demonstrates the ergonomic `biologos` SDK on the committed `data/sample_pkg25s4/` dataset:
-  1. Build degree-balanced CSR shards from Table C TSVs via `BioLogosEngine.from_tsv_dir`.
+  1. Import local Table C TSVs or pre-built shards via `BioLogosEngine.from_local` (or `from_tsv_dir`).
   2. Run a 2-hop query (`rs113488022 -> BRAF -> Dabrafenib`) and print `(P+, P-)` monomials.
   3. Run a 3-hop query (`rs113488022 -> BRAF -> Dabrafenib -> NCT06123456`) and inspect conflict status.
 """
@@ -38,7 +38,7 @@ def main() -> None:
     repo_root = Path(__file__).resolve().parents[2]
     sample_dir = repo_root / "data" / "sample_pkg25s4"
 
-    engine = BioLogosEngine.from_tsv_dir(sample_dir, num_partitions=4)
+    engine = BioLogosEngine.from_local(sample_dir, num_partitions=4)
     try:
         print(
             f"Loaded PKG25S4 sample: {engine.num_entities} entities, "

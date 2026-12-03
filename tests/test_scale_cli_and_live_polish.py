@@ -238,3 +238,52 @@ def test_turnkey_cli_ingest_and_query_end_to_end(
     qry_out = json.loads(capsys.readouterr().out)
     assert qry_out["target_conflict_report"]["state"] == "COMPATIBLE"
     assert qry_out["frontier_polynomials"]["Dabrafenib"]["P_neg"]["num_terms"] == 1
+
+    # Verify flat local partition directory (`--local-dir <out_dir>`) works directly without --store-dir
+    flat_nvme_dir = tmp_path / "flat_nvme_cache"
+    eng_local = LogosKGProvEngine.from_local(out_dir, nvme_cache_dir=flat_nvme_dir)
+    try:
+        res_local = eng_local.query_k_hop_provenance(
+            ["rs113488022"], hops=2, target_entity="Dabrafenib", base_cutoff_yyyymm=202508
+        )
+        assert res_local.target_conflict_report is not None
+        assert res_local.target_conflict_report["state"] == "COMPATIBLE"
+    finally:
+        eng_local.close()
+
+    rc_local_cli = cli_main(
+        [
+            "query",
+            "--local-dir",
+            str(out_dir),
+            "--nvme-cache-dir",
+            str(flat_nvme_dir),
+            "--seed",
+            "rs113488022",
+            "--target",
+            "Dabrafenib",
+            "--hops",
+            "2",
+        ]
+    )
+    assert rc_local_cli == 0
+    local_cli_out = json.loads(capsys.readouterr().out)
+    assert local_cli_out["target_conflict_report"]["state"] == "COMPATIBLE"
+
+    # Verify raw TSV directory works directly via --local-dir without any partition build step
+    rc_raw_cli = cli_main(
+        [
+            "query",
+            "--local-dir",
+            str(raw_dir),
+            "--seed",
+            "rs113488022",
+            "--target",
+            "Dabrafenib",
+            "--hops",
+            "2",
+        ]
+    )
+    assert rc_raw_cli == 0
+    raw_cli_out = json.loads(capsys.readouterr().out)
+    assert raw_cli_out["target_conflict_report"]["state"] == "COMPATIBLE"

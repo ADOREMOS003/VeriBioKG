@@ -101,7 +101,7 @@ class StorageBackend(ABC):
 
 
 class _FilesystemHubBackend(StorageBackend):
-    """Shared atomic filesystem backend for local dataset clones and `MockHubBackend`."""
+    """Shared atomic filesystem backend for local dataset stores/shards and `MockHubBackend`."""
 
     def __init__(self, root_dir: Path) -> None:
         self.root_dir = Path(root_dir).resolve()
@@ -111,13 +111,31 @@ class _FilesystemHubBackend(StorageBackend):
     def root_identifier(self) -> str:
         return str(self.root_dir)
 
+    def _is_flat_layout(self) -> bool:
+        """Return True for a flat partition build directory (`<root>/manifest.json`)."""
+        return (self.root_dir / "manifest.json").is_file() and not (
+            self.root_dir / "g_base_partitions" / "manifest.json"
+        ).is_file()
+
+    def _resolve_rel_path(self, rel_path: str) -> Path:
+        clean = rel_path.strip("/")
+        if self._is_flat_layout():
+            if clean == "g_base_partitions":
+                return self.root_dir
+            prefix = "g_base_partitions/"
+            if clean.startswith(prefix):
+                return self.root_dir / clean[len(prefix) :]
+        return self.root_dir / clean
+
     def ensure_layout(self) -> None:
         self.root_dir.mkdir(parents=True, exist_ok=True)
+        if self._is_flat_layout():
+            return
         for sub in REMOTE_SUBDIRS:
             (self.root_dir / sub).mkdir(parents=True, exist_ok=True)
 
     def list_files(self, rel_dir: str) -> List[str]:
-        target = (self.root_dir / rel_dir).resolve()
+        target = self._resolve_rel_path(rel_dir).resolve()
         if not target.exists():
             return []
         return sorted(
@@ -127,10 +145,10 @@ class _FilesystemHubBackend(StorageBackend):
         )
 
     def exists(self, rel_path: str) -> bool:
-        return (self.root_dir / rel_path).exists()
+        return self._resolve_rel_path(rel_path).exists()
 
     def download_file(self, rel_path: str, local_dest: Path) -> None:
-        src = self.root_dir / rel_path
+        src = self._resolve_rel_path(rel_path)
         if not src.exists():
             raise FileNotFoundError(f"Dataset object not found: {rel_path}")
         local_dest.parent.mkdir(parents=True, exist_ok=True)
@@ -139,7 +157,7 @@ class _FilesystemHubBackend(StorageBackend):
         os.replace(tmp_dest, local_dest)
 
     def upload_atomic(self, local_src: Path, rel_dest: str) -> None:
-        dest = self.root_dir / rel_dest
+        dest = self._resolve_rel_path(rel_dest)
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp_remote = dest.with_name(f".{dest.name}.{uuid.uuid4().hex}.tmp")
         shutil.copy2(local_src, tmp_remote)
@@ -147,7 +165,7 @@ class _FilesystemHubBackend(StorageBackend):
 
 
 class LocalStoreBackend(_FilesystemHubBackend):
-    """Local or mounted dataset repository mirror (`BIOLOGOS_STORE_DIR`)."""
+    """Local dataset store or flat partition build directory (`BIOLOGOS_STORE_DIR` / `--local-dir`)."""
 
 
 class MockHubBackend(_FilesystemHubBackend):
@@ -386,12 +404,13 @@ def auto_detect_hub_backend(
     token: Optional[str] = None,
 ) -> StorageBackend:
     """
-    Resolve storage backend in priority order:
+    Resolve storage backend in priority order (local-first):
       1. Explicit `StorageBackend` instance
-      2. Local dataset mirror (`local_store_dir` or `BIOLOGOS_STORE_DIR`)
-      3. `HuggingFaceHubBackend` (`hf_repo_id` or `BIOLOGOS_HF_REPO`)
-      4. `MockHubBackend` if `fallback_mock_dir` is provided
-      5. Default `HuggingFaceHubBackend("ADOREMOS003/BioLogos-PKG25S4")`
+      2. Local dataset mirror or flat partition folder (`local_store_dir` or `BIOLOGOS_STORE_DIR`)
+      3. Built local partitions in `./data/partitions/pkg25s4` if present
+      4. `HuggingFaceHubBackend` (`hf_repo_id` or `BIOLOGOS_HF_REPO`)
+      5. `MockHubBackend` if `fallback_mock_dir` is provided
+      6. Default `HuggingFaceHubBackend("ADOREMOS003/BioLogos-PKG25S4")`
     """
     if explicit_backend is not None:
         return explicit_backend
@@ -400,6 +419,12 @@ def auto_detect_hub_backend(
     store_path = local_store_dir or (Path(env_store) if env_store else None)
     if store_path is not None:
         return LocalStoreBackend(store_path)
+
+    default_local_parts = Path("data/partitions/pkg25s4")
+    if (default_local_parts / "manifest.json").is_file() or (
+        default_local_parts / "g_base_partitions" / "manifest.json"
+    ).is_file():
+        return LocalStoreBackend(default_local_parts)
 
     env_repo = os.environ.get("BIOLOGOS_HF_REPO", "").strip()
     repo_val = hf_repo_id or (env_repo if env_repo else None)
@@ -414,7 +439,7 @@ def auto_detect_hub_backend(
 
 class TieredHubStorageManager:
     """
-    Tiered storage manager coordinating Hugging Face Hub dataset persistence with a safe
+    Tiered storage manager coordinating local or Hugging Face Hub dataset stores with a safe
     local NVMe LRU partition cache (`~/.cache/biologos/`) and async Parquet WAL flushing.
     """
 
@@ -454,7 +479,8 @@ class TieredHubStorageManager:
             fallback_mock_dir=fallback_mock_dir,
             token=token,
         )
-        default_cache = Path.home() / ".cache" / "biologos"
+        root_slug = hashlib.sha256(self.backend.root_identifier.encode("utf-8")).hexdigest()[:12]
+        default_cache = Path.home() / ".cache" / "biologos" / root_slug
         self.nvme_cache_dir = Path(nvme_cache_dir or default_cache).resolve()
         self.cache_size = max(1, cache_size)
 
