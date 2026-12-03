@@ -1,7 +1,4 @@
-<<<<<<< HEAD
-=======
 
->>>>>>> eaa32ccc999e831f835c8dce41399fffbc8987dd
 # VeriBioKG
 
 <p align="center">
