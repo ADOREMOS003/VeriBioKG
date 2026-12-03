@@ -1,10 +1,4 @@
-Here are all of the updated files renamed to **VeriBioKG** (`veribiokg` / `VeriBioKGEngine`), with the citation fixes and anchored latency wording included.
 
----
-
-### 1. `README.md`
-
-```markdown
 # VeriBioKG
 
 <p align="center">
