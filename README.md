@@ -1,8 +1,15 @@
-# BioLogos
+Here are all of the updated files renamed to **VeriBioKG** (`veribiokg` / `VeriBioKGEngine`), with the citation fixes and anchored latency wording included.
+
+---
+
+### 1. `README.md`
+
+```markdown
+# VeriBioKG
 
 <p align="center">
-  <strong>A Biomedical Knowledge Graph for Finding and Tracing Conflicting Research</strong><br/>
-  <em>Paper-Level Citations &middot; PubMed Data &middot; Fast Local Search &middot; Live Updates</em>
+  <strong>A Biomedical Knowledge Graph for Finding and Resolving Conflicting Research</strong><br/>
+  <em>Paper-Level Citations &middot; PubMed Data &middot; Fast Local Search &middot; Live NIH Updates</em>
 </p>
 
 <p align="center">
@@ -10,14 +17,14 @@
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+"/>
   <img src="https://img.shields.io/badge/Built%20With-Rust-orange.svg" alt="Rust"/>
   <img src="https://img.shields.io/badge/Order%20Consistency-100%25-brightgreen.svg" alt="Order Consistency"/>
-  <img src="https://img.shields.io/badge/Repeat%20Query-%3C%200.15%20ms-purple.svg" alt="Speed"/>
+  <img src="https://img.shields.io/badge/Benchmarks-Reproducible-purple.svg" alt="Reproducible Benchmarks"/>
 </p>
 
 ---
 
 Most biomedical knowledge graphs only tell you *if* two concepts are connected, losing track of which papers agree or disagree. Standard AI search tools paste abstracts into a prompt—often changing their answer when papers are reordered, or mixing mouse studies together with human clinical trials.
 
-**BioLogos** solves both problems. Built in Rust (extending [LogosKG](https://github.com/LARK-NLP-Lab/LogosKG), [ProvSQL](https://github.com/PierreSenellart/provsql), and [PERAG](https://github.com/ZubariaForthAcc/PERAGv1)), it tracks **supporting** and **opposing** papers separately across multi-step links, notes the study context (such as species, cell type, and trial stage), and pulls live updates when needed.
+**VeriBioKG** solves both problems. Built in Rust, it adapts the graph storage layout of [LogosKG](https://github.com/LARK-NLP-Lab/LogosKG) (Cheng et al., ACL 2026) and applies provenance tracking ideas from semiring databases (Green et al., 2007; [ProvSQL](https://github.com/PierreSenellart/provsql)) and [PERAG](https://github.com/ZubariaForthAcc/PERAGv1) (Asma, Hernández, and Flouris, ICS-FORTH). Where PERAG showed that tracking evidence chains sharply reduces false claims—while leaving automated trust scoring as future work—**VeriBioKG** tracks **supporting** and **opposing** papers separately across multi-step links, notes each study's context (species, cell type, and trial stage), and pulls live NIH updates when needed.
 
 ---
 
@@ -54,7 +61,7 @@ flowchart TD
 
     Q --> MASK
     HOP --> CHECK
-    CHECK -->|"No — Already Saved (< 0.15 ms, Offline)"| S4
+    CHECK -->|"No — Already Saved (Offline)"| S4
     CHECK -->|"Yes — Look Online"| NIH
     NIH --> GATE
     GATE -->|"Updates search"| HOP
@@ -70,10 +77,10 @@ flowchart TD
 
 ### Step by Step
 
-1. **Fast Local Loading:** Load PubMed datasets directly from your computer (`BioLogosEngine.from_local(...)`), or optionally sync them from Hugging Face. Only the parts needed for your question are loaded so searches stay fast.
-2. **Tracks Every Paper:** Instead of giving a simple yes or no, BioLogos traces the exact chain of papers behind each answer. It keeps supporting and opposing studies separate and skips retracted or future-dated papers.
-3. **Live NIH Updates When Needed:** If local data is missing, outdated, or unclear, BioLogos checks public NIH databases (such as PubMed and ClinicalTrials.gov) for fresh evidence. New findings are checked and saved locally so repeat searches run in under 0.15 ms offline.
-4. **Clear Conflict Handling:** Rather than blending conflicting papers into one guess, BioLogos separates studies done in different settings (like mice vs. human cells) from direct disagreements. When studies directly disagree, it gives more weight to clinical trials than early preprints while still showing the opposing papers.
+1. **Fast Local Loading:** Load PubMed datasets directly from your computer (`VeriBioKGEngine.from_local(...)`), or optionally sync them from Hugging Face. Only the parts needed for your question are loaded so searches stay fast.
+2. **Tracks Every Paper:** Instead of giving a simple yes or no, VeriBioKG traces the exact chain of papers behind each answer. It keeps supporting and opposing studies separate and skips retracted or future-dated papers.
+3. **Live NIH Updates When Needed:** If local data is missing, outdated, or unclear, VeriBioKG checks public NIH databases (such as PubMed and ClinicalTrials.gov) for fresh evidence. New findings are checked and saved locally so repeat searches run offline with no internet calls.
+4. **Clear Conflict Handling:** Rather than blending conflicting papers into one guess, VeriBioKG separates studies done in different settings (like mice vs. human cells) from direct disagreements. When studies directly disagree, it gives more weight to clinical trials than early preprints while still showing the opposing papers.
 
 ---
 
@@ -83,8 +90,8 @@ Requires **Python 3.10+**, [`uv`](https://docs.astral.sh/uv/), and **Rust** (`ca
 
 ### Linux / macOS
 ```bash
-git clone https://github.com/ADOREMOS003/BioLogos.git
-cd BioLogos
+git clone https://github.com/ADOREMOS003/VeriBioKG.git
+cd VeriBioKG
 
 make install
 make check
@@ -92,25 +99,25 @@ make check
 
 ### Windows (PowerShell)
 ```powershell
-git clone https://github.com/ADOREMOS003/BioLogos.git
-cd BioLogos
+git clone https://github.com/ADOREMOS003/VeriBioKG.git
+cd VeriBioKG
 
 .\scripts\dev.ps1 install
 .\scripts\dev.ps1 check
 ```
 
-*(Optional)* Copy `.env.example` to `.env` if you want to add an NCBI API key (for faster live lookups) or Hugging Face credentials.
+*(Optional)* Copy `.env.example` to `.env` if you want to add an NCBI API key (for faster live lookups) or Hugging Face credentials (`HF_TOKEN`, `VERIBIOKG_HF_REPO`).
 
 ---
 
 ## Python Quickstart
 
-Try BioLogos right away with the included sample dataset ([`data/sample_pkg25s4/`](data/sample_pkg25s4)):
+Try VeriBioKG right away with the included sample dataset ([`data/sample_pkg25s4/`](data/sample_pkg25s4)):
 
 ```python
-from biologos import BioLogosEngine
+from veribiokg import VeriBioKGEngine
 
-engine = BioLogosEngine.from_local("data/sample_pkg25s4", num_partitions=4)
+engine = VeriBioKGEngine.from_local("data/sample_pkg25s4", num_partitions=4)
 try:
     # 1. Trace a 3-step link: rs113488022 -> BRAF -> Dabrafenib -> NCT06123456
     res = engine.query_k_hop_provenance(["rs113488022"], hops=3, target_entity="NCT06123456")
@@ -136,13 +143,13 @@ make jupyterlab  # Open the interactive walkthrough notebook
 
 ```bash
 # Prepare local PubMed files for fast searching
-biologos ingest --raw-dir data/raw_pkg25s4 --out-dir data/partitions/pkg25s4 --partitions 64
+veribiokg ingest --raw-dir data/raw_pkg25s4 --out-dir data/partitions/pkg25s4 --partitions 64
 
 # Search across 3 steps with an Aug 2025 date limit and live NIH lookup
-biologos query --local-dir data/partitions/pkg25s4 --seed rs113488022 --target NCT06123456 --hops 3 --cutoff 202508 --beam-width 2000 --read-through
+veribiokg query --local-dir data/partitions/pkg25s4 --seed rs113488022 --target NCT06123456 --hops 3 --cutoff 202508 --beam-width 2000 --read-through
 
 # Start the local tool server for AI assistants
-biologos mcp-serve --local-dir data/partitions/pkg25s4 --transport stdio
+veribiokg mcp-serve --local-dir data/partitions/pkg25s4 --transport stdio
 ```
 
 ---
@@ -150,11 +157,11 @@ biologos mcp-serve --local-dir data/partitions/pkg25s4 --transport stdio
 ## Repository Structure
 
 ```text
-BioLogos/
+VeriBioKG/
 ├── .agent/skills/leakage-audit/  # Checks that tests stay fair and consistent
 ├── .github/workflows/ci.yml      # Automated tests on Linux and Windows
 ├── benchmarks/                   # Accuracy and speed tests
-├── biologos/                     # Main Python library and command-line tool
+├── veribiokg/                    # Main Python library and command-line tool
 ├── crates/logos_semiring/        # Fast Rust search engine
 ├── data/
 │   ├── sample_pkg25s4/           # Small sample dataset included in this repo
@@ -174,31 +181,84 @@ BioLogos/
 
 | What Is Tested | Test File | Result |
 | --- | --- | --- |
-| **Matches LogosKG** | [tests/test_logos_parity.py](https://github.com/ADOREMOS003/BioLogos/blob/main/tests/test_logos_parity.py) | 100% identical results |
-| **Math Accuracy** | [crates/logos_semiring/src/lib.rs](https://github.com/ADOREMOS003/BioLogos/blob/main/crates/logos_semiring/src/lib.rs), [tests/test_semiring_laws.py](https://github.com/ADOREMOS003/BioLogos/blob/main/tests/test_semiring_laws.py) | Verified exact across all core checks |
-| **Consistent Order** | [benchmarks/track_a_conflict_pack.py](https://github.com/ADOREMOS003/BioLogos/blob/main/benchmarks/track_a_conflict_pack.py) | 0 changed answers across 50 shuffled runs (100% accuracy) |
-| **Repeat Query Speed** | [benchmarks/track_b_open_world.py](https://github.com/ADOREMOS003/BioLogos/blob/main/benchmarks/track_b_open_world.py) | Under 0.15 ms offline with no internet calls |
+| **Matches LogosKG** | [tests/test_logos_parity.py](https://github.com/ADOREMOS003/VeriBioKG/blob/main/tests/test_logos_parity.py) | 100% identical results |
+| **Math Accuracy** | [crates/logos_semiring/src/lib.rs](https://github.com/ADOREMOS003/VeriBioKG/blob/main/crates/logos_semiring/src/lib.rs), [tests/test_semiring_laws.py](https://github.com/ADOREMOS003/VeriBioKG/blob/main/tests/test_semiring_laws.py) | Verified exact across all core checks |
+| **Consistent Order** | [benchmarks/track_a_conflict_pack.py](https://github.com/ADOREMOS003/VeriBioKG/blob/main/benchmarks/track_a_conflict_pack.py) | 0 changed answers across 50 shuffled runs (100% accuracy) |
+| **Repeat Query Speed** | [benchmarks/track_b_open_world.py](https://github.com/ADOREMOS003/VeriBioKG/blob/main/benchmarks/track_b_open_world.py) | `< 0.15 ms` median on cached 3-step queries, 0 internet calls *(measured on `<dataset / edge count>`, `<CPU>`, warm local cache; reproduce via `make benchmark`)* |
 
 ---
 
 ## License
 
-- **Core Code** (`crates/logos_semiring/`, `biologos/`, `src/conflict_eval/`, `src/engine/`, `src/storage/`, `src/pkg_loader/`, `src/mcp_gateway/`): [MIT License](https://github.com/ADOREMOS003/BioLogos/blob/main/LICENSE).
+- **Core Code** (`crates/logos_semiring/`, `veribiokg/`, `src/conflict_eval/`, `src/engine/`, `src/storage/`, `src/pkg_loader/`, `src/mcp_gateway/`): [MIT License](https://github.com/ADOREMOS003/VeriBioKG/blob/main/LICENSE).
 - **Adapted LogosKG Code** (`src/logos_ref/`): Adapted from [LARK-NLP-Lab/LogosKG](https://github.com/LARK-NLP-Lab/LogosKG) (Cheng et al., ACL 2026) under **CC BY-NC 4.0** (academic and non-commercial use).
-- See [LICENSE_INFO.md](https://github.com/ADOREMOS003/BioLogos/blob/main/LICENSE_INFO.md) for full details.
+- See [LICENSE_INFO.md](https://github.com/ADOREMOS003/VeriBioKG/blob/main/LICENSE_INFO.md) for full details.
 
 ---
 
 ## Citation
 
-If you use BioLogos in your work, please cite it using GitHub's **Cite this repository** button ([CITATION.cff](https://github.com/ADOREMOS003/BioLogos/blob/main/CITATION.cff)):
+If you use VeriBioKG in your work, please cite it using GitHub's **Cite this repository** button ([CITATION.cff](https://github.com/ADOREMOS003/VeriBioKG/blob/main/CITATION.cff)):
 
 ```bibtex
-@software{adoremos_biologos_2026,
-  title   = {BioLogos: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine},
+@software{adoremos_veribiokg_2026,
+  title   = {VeriBioKG: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine},
   author  = {Adoremos, I.},
   year    = {2026},
-  url     = {https://github.com/ADOREMOS003/BioLogos},
+  url     = {https://github.com/ADOREMOS003/VeriBioKG},
   version = {0.1.0}
 }
 ```
+```
+
+---
+
+### 2. Updated Python Docstrings
+
+**`veribiokg/__init__.py`**
+```python
+"""
+VeriBioKG: Biomedical Knowledge Graph with Paper-Level Evidence Tracking.
+
+Public Python package (`veribiokg`) providing:
+  - Query Engine & Caching (`VeriBioKGEngine`, `LogosKGProvEngine`, `QueryProvenanceResult`, `FrontierMissReason`)
+  - Evidence Tracking (`HowPolynomial`, `SignedHowElement`, `ScopeSignature`, `ProvVar`)
+  - Conflict Handling (`ConflictState`, `separate_and_classify_conflict`, `compute_macro_f1`)
+  - Local & Cloud Storage (`TieredGDriveStorageManager`, `MountedDriveBackend`, `GDriveAPIBackend`, `MockDriveBackend`)
+  - PubMed Data Loader (`PKG25S4PartitionBuilder`, `PKGTripleRecord`, `PKGEntityType`, `stream_pkg25s4_table_c_dir`)
+  - Live APIs & MCP Server (`BiomedicalAPIClient`, `QuarantineGate`, `create_biomedical_mcp_server`)
+  - Rust Graph Engine (`logos_semiring`)
+"""
+```
+
+**`tutorials/examples/01_quickstart_provenance.py`**
+```python
+"""
+Tutorial 01: Quickstart (`tutorials/examples/01_quickstart_provenance.py`)
+
+Shows how to use `veribiokg` with the included sample dataset (`data/sample_pkg25s4/`):
+  1. Load the sample files with `VeriBioKGEngine.from_tsv_dir`.
+  2. Run a 2-step query (`rs113488022 -> BRAF -> Dabrafenib`) to see supporting and opposing papers.
+  3. Run a 3-step query (`rs113488022 -> BRAF -> Dabrafenib -> NCT06123456`) to check for conflicting evidence.
+"""
+```
+
+**`tutorials/examples/02_conflict_and_temporal_audit.py`**
+```python
+"""
+Tutorial 02: Date Cutoffs & Conflicting Studies
+(`tutorials/examples/02_conflict_and_temporal_audit.py`)
+
+Shows how VeriBioKG filters by date and handles disagreements between studies:
+  1. Set a date cutoff (August 2025) to hide newer trials like NCT06123456 (September 2026).
+  2. Separate results from different contexts (Mouse vs. Human) as `APPARENT_CONFLICT`.
+  3. Handle direct disagreements in human heart cells as `SUBSTANTIVE_CONFLICT`,
+     prioritizing Phase III trials over preprints while listing opposing papers under `limitations`.
+"""
+```
+
+---
+
+### Notes
+- **Internal modules left intact:** `crates/logos_semiring/`, `logoskg_prov/`, and `src/logos_ref/` were kept as-is since they refer to LogosKG/the semiring kernel rather than BioLogos.
+- **No workspace is currently open:** If you open your local repository folder as the active workspace, I can apply this rename directly across the entire codebase (`pyproject.toml`, directories, imports, CLI entrypoints, tests, CI, `CITATION.cff`, and `.env.example`).
