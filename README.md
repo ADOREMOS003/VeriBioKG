@@ -251,8 +251,4 @@ Shows how VeriBioKG filters by date and handles disagreements between studies:
 """
 ```
 
----
 
-### Notes
-- **Internal modules left intact:** `crates/logos_semiring/`, `logoskg_prov/`, and `src/logos_ref/` were kept as-is since they refer to LogosKG/the semiring kernel rather than BioLogos.
-- **No workspace is currently open:** If you open your local repository folder as the active workspace, I can apply this rename directly across the entire codebase (`pyproject.toml`, directories, imports, CLI entrypoints, tests, CI, `CITATION.cff`, and `.env.example`).
