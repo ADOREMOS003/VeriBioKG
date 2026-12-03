@@ -1,64 +1,64 @@
 # BioLogos
 
 <p align="center">
-  <strong>A Traceable Biomedical Knowledge Graph Engine for Finding and Resolving Conflicting Evidence</strong><br/>
-  <em>Paper-Level Evidence Tracking &middot; PubMed Knowledge Graph 2.1 &middot; Fast Local Storage &middot; Live NIH Updates</em>
+  <strong>A Biomedical Knowledge Graph for Finding and Resolving Conflicting Research</strong><br/>
+  <em>Paper-Level Citations &middot; PubMed Data &middot; Fast Local Search &middot; Live NIH Updates</em>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20(Core)%20%2F%20CC--BY--NC--4.0%20(LogosKG%20Ref)-blue.svg" alt="License"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2F%20CC--BY--NC--4.0-blue.svg" alt="License"/></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+"/>
-  <img src="https://img.shields.io/badge/Rust-PyO3%200.22-orange.svg" alt="Rust PyO3"/>
-  <img src="https://img.shields.io/badge/Order%20Bias-0.0%25%20(50x%20Shuffles)-brightgreen.svg" alt="0.0% Flip Rate"/>
-  <img src="https://img.shields.io/badge/Cached%20Query-%3C%200.15%20ms-purple.svg" alt="Latency"/>
+  <img src="https://img.shields.io/badge/Built%20With-Rust-orange.svg" alt="Rust"/>
+  <img src="https://img.shields.io/badge/Order%20Consistency-100%25-brightgreen.svg" alt="Order Consistency"/>
+  <img src="https://img.shields.io/badge/Repeat%20Query-%3C%200.15%20ms-purple.svg" alt="Speed"/>
 </p>
 
 ---
 
-Standard knowledge graphs only show *whether* two biomedical concepts are connected, losing track of which papers support or contradict the link. Standard LLM search tools (RAG) paste abstracts into a prompt—often changing their answer if papers are reordered, or blending a mouse study with a human clinical trial.
+Most biomedical knowledge graphs only tell you *if* two concepts are connected, losing track of which papers agree or disagree. Standard AI search tools paste abstracts into a prompt—often changing their answer when papers are reordered, or mixing mouse studies together with human clinical trials.
 
-**BioLogos** solves both problems. Powered by a fast Rust graph engine (building on [LogosKG](https://github.com/LARK-NLP-Lab/LogosKG), [ProvSQL](https://github.com/PierreSenellart/provsql), and [PERAG](https://github.com/ZubariaForthAcc/PERAGv1)), it tracks **supporting** and **opposing** papers separately across multi-step pathways, records the biological context of each study (species, cell type, and trial phase), and fetches live NIH updates only when needed.
+**BioLogos** solves both problems. Built in Rust (extending [LogosKG](https://github.com/LARK-NLP-Lab/LogosKG), [ProvSQL](https://github.com/PierreSenellart/provsql), and [PERAG](https://github.com/ZubariaForthAcc/PERAGv1)), it tracks **supporting** and **opposing** papers separately across multi-step links, notes the study context (such as species, cell type, and trial stage), and pulls live NIH updates when needed.
 
 ---
 
-## Architecture Overview
+## How It Works
 
 ```mermaid
 flowchart TD
-    Q(["Biomedical Query — e.g., BRAF V600E -> BRAF -> Dabrafenib -> Melanoma"]):::query
+    Q(["Your Question — e.g., BRAF V600E -> BRAF -> Dabrafenib -> Melanoma"]):::query
 
-    subgraph S1["1. Local Data & SSD Cache"]
-        LOC["Local Dataset Import (PubMed KG 2.1 Files / Optional Hugging Face Sync)"]:::storage
-        NVME["Verified Local SSD Cache"]:::storage
-        LOC -->|"Loads needed sections"| NVME
+    subgraph S1["1. Load Local Data"]
+        LOC["Local Files (PubMed Data / Optional Online Sync)"]:::storage
+        NVME["Fast Local Storage"]:::storage
+        LOC -->|"Loads needed parts"| NVME
     end
 
-    subgraph S2["2. Rust Multi-Step Evidence Engine"]
-        MASK["Fast Filter (Skips Retracted & Future-Dated Papers)"]:::rust
-        HOP["Multi-Step Search (Tracks Supporting & Opposing Papers)"]:::rust
+    subgraph S2["2. Search & Filter Papers"]
+        MASK["Skip Retracted & Future Papers"]:::rust
+        HOP["Follow Links (Keep Supporting & Opposing Papers Separate)"]:::rust
         NVME --> MASK --> HOP
     end
 
-    subgraph S3["3. Live NIH Updates (Only When Needed)"]
-        CHECK{"Missing, Outdated, or Tied Evidence?"}:::decision
-        NIH["Live NIH APIs (PubMed, PubTator 3, LitVar 2, ClinicalTrials.gov)"]:::live
-        GATE["Validation Gate (Checks New Facts & Saves Locally)"]:::live
+    subgraph S3["3. Check NIH Live (If Needed)"]
+        CHECK{"Missing or Outdated Data?"}:::decision
+        NIH["Public NIH Databases (PubMed, PubTator, LitVar, ClinicalTrials.gov)"]:::live
+        GATE["Verify & Save New Findings"]:::live
     end
 
-    subgraph S4["4. Conflict Handling"]
-        OUT1["INSUFFICIENT EVIDENCE — No valid paper chain found"]:::out
-        OUT2["COMPATIBLE — Studies agree"]:::out
-        OUT3["APPARENT CONFLICT — Different contexts (e.g., Mouse vs. Human)"]:::out
-        OUT4["SUBSTANTIVE CONFLICT — Direct clash (prioritizes Phase III trials over preprints)"]:::out
+    subgraph S4["4. Final Result"]
+        OUT1["No Clear Evidence — No valid link found"]:::out
+        OUT2["Papers Agree — Studies point the same way"]:::out
+        OUT3["Different Contexts — e.g., Mice vs. Humans"]:::out
+        OUT4["Direct Disagreement — Clinical trials weighed over preprints"]:::out
     end
 
     Q --> MASK
     HOP --> CHECK
-    CHECK -->|"No — Cached Hit (< 0.15 ms, 0 API calls)"| S4
-    CHECK -->|"Yes — Fetch Fresh Data"| NIH
+    CHECK -->|"No — Already Saved (< 0.15 ms, Offline)"| S4
+    CHECK -->|"Yes — Look Online"| NIH
     NIH --> GATE
-    GATE -->|"Adds new evidence"| HOP
-    GATE -.->|"Saves locally"| LOC
+    GATE -->|"Updates search"| HOP
+    GATE -.->|"Saves for next time"| LOC
 
     classDef query fill:#eef2ff,stroke:#4f46e5,stroke-width:2px,color:#1e1b4b
     classDef storage fill:#e0f2fe,stroke:#0284c7,stroke-width:1.5px,color:#0c4a6e
@@ -68,18 +68,18 @@ flowchart TD
     classDef out fill:#f3e8ff,stroke:#9333ea,stroke-width:1.5px,color:#3b0764
 ```
 
-### How a Query Flows Through BioLogos
+### Step by Step
 
-1. **Fast Local Loading:** Import PubMed knowledge graph files or pre-built shards directly from disk (`BioLogosEngine.from_local(...)`), with optional Hugging Face Hub sync. Only the sections needed for your query are loaded and verified in a local SSD cache.
-2. **Paper-Level Evidence Tracking:** Instead of returning a simple yes or no, the Rust engine traces the chain of papers behind each answer. It keeps supporting and opposing studies separate while automatically filtering out retracted or future-dated papers.
-3. **Live NIH Updates Only When Needed:** If local data is missing, outdated, or inconclusive, BioLogos checks public NIH databases (PubTator 3.0, LitVar 2.0, PubMed, and ClinicalTrials.gov) for fresh evidence. Verified updates are saved locally so repeat queries finish in under 0.15 ms with zero network calls.
-4. **Clear Conflict Handling:** Rather than guessing a single consensus, BioLogos separates context differences (**Apparent Conflict**, such as mice vs. human cells) from direct scientific disagreements (**Substantive Conflict**, prioritizing Phase II/III trials over preprints while still listing opposing papers under `limitations`).
+1. **Fast Local Loading:** Load PubMed datasets directly from your computer (`BioLogosEngine.from_local(...)`), or optionally sync them from Hugging Face. Only the parts needed for your question are loaded so searches stay fast.
+2. **Tracks Every Paper:** Instead of giving a simple yes or no, BioLogos traces the exact chain of papers behind each answer. It keeps supporting and opposing studies separate and skips retracted or future-dated papers.
+3. **Live NIH Updates When Needed:** If local data is missing, outdated, or unclear, BioLogos checks public NIH databases (such as PubMed and ClinicalTrials.gov) for fresh evidence. New findings are checked and saved locally so repeat searches run in under 0.15 ms offline.
+4. **Clear Conflict Handling:** Rather than blending conflicting papers into one guess, BioLogos separates studies done in different settings (like mice vs. human cells) from direct disagreements. When studies directly disagree, it gives more weight to clinical trials than early preprints while still showing the opposing papers.
 
 ---
 
-## Quick Installation
+## Installation
 
-Requires **Python 3.10+** (`3.12` pinned in [`.python-version`](.python-version)), [`uv`](https://docs.astral.sh/uv/), and **Rust** (`cargo` / `rustc`).
+Requires **Python 3.10+**, [`uv`](https://docs.astral.sh/uv/), and **Rust** (`cargo`).
 
 ### Linux / macOS
 ```bash
@@ -99,49 +99,49 @@ cd BioLogos
 .\scripts\dev.ps1 check
 ```
 
-*(Optional)* Copy `.env.example` to `.env` to set `NCBI_API_KEY` (increases the live NCBI rate limit from 3 to 10 requests/sec), `HF_TOKEN`, and `BIOLOGOS_HF_REPO`.
+*(Optional)* Copy `.env.example` to `.env` if you want to add an NCBI API key (for faster live lookups) or Hugging Face credentials.
 
 ---
 
 ## Python Quickstart
 
-Try BioLogos right away using the included sample dataset ([`data/sample_pkg25s4/`](data/sample_pkg25s4)):
+Try BioLogos right away with the included sample dataset ([`data/sample_pkg25s4/`](data/sample_pkg25s4)):
 
 ```python
 from biologos import BioLogosEngine
 
 engine = BioLogosEngine.from_local("data/sample_pkg25s4", num_partitions=4)
 try:
-    # 1. Multi-step query: rs113488022 -> BRAF -> Dabrafenib -> NCT06123456
+    # 1. Trace a 3-step link: rs113488022 -> BRAF -> Dabrafenib -> NCT06123456
     res = engine.query_k_hop_provenance(["rs113488022"], hops=3, target_entity="NCT06123456")
     print(res.target_conflict_report)
 
-    # 2. Check for conflicting results across different species (Mouse vs. Human)
+    # 2. Check for conflicting results across species (Mouse vs. Human)
     apparent = engine.query_k_hop_provenance(["IL6_Blockade"], hops=1, target_entity="Mucosal_Healing")
     print(apparent.target_conflict_report["state"])  # -> APPARENT_CONFLICT
 finally:
     engine.close()
 ```
 
-Or run the built-in tutorials, benchmarks, and notebook walkthrough:
+You can also run the built-in examples, tests, and notebook:
 ```bash
-make demo        # Run the example tutorials (Windows: .\scripts\dev.ps1 demo)
-make benchmark   # Run conflict and speed benchmarks
-make jupyterlab  # Open notebooks/01_biologos_walkthrough.ipynb
+make demo        # Run the example scripts (Windows: .\scripts\dev.ps1 demo)
+make benchmark   # Run accuracy and speed tests
+make jupyterlab  # Open the interactive walkthrough notebook
 ```
 
 ---
 
-## Command-Line Interface
+## Command-Line Usage
 
 ```bash
-# Build 64 local graph shards from raw PubMed dataset files
+# Prepare local PubMed files for fast searching
 biologos ingest --raw-dir data/raw_pkg25s4 --out-dir data/partitions/pkg25s4 --partitions 64
 
-# Run a 3-step query with a date cutoff (Aug 2025) and live NIH updates
+# Search across 3 steps with an Aug 2025 date limit and live NIH lookup
 biologos query --local-dir data/partitions/pkg25s4 --seed rs113488022 --target NCT06123456 --hops 3 --cutoff 202508 --beam-width 2000 --read-through
 
-# Start the MCP server with live NIH search tools (PubTator, LitVar, PubMed, ClinicalTrials.gov)
+# Start the local tool server for AI assistants
 biologos mcp-serve --local-dir data/partitions/pkg25s4 --transport stdio
 ```
 
@@ -151,47 +151,47 @@ biologos mcp-serve --local-dir data/partitions/pkg25s4 --transport stdio
 
 ```text
 BioLogos/
-├── .agent/skills/leakage-audit/  # Checks for data leakage and order bias
-├── .github/workflows/ci.yml      # Automated tests for Ubuntu and Windows
-├── benchmarks/                   # Conflict-handling and live-query benchmarks
-├── biologos/                     # Main Python package and CLI
-├── crates/logos_semiring/        # High-speed Rust graph engine
+├── .agent/skills/leakage-audit/  # Checks that tests stay fair and consistent
+├── .github/workflows/ci.yml      # Automated tests on Linux and Windows
+├── benchmarks/                   # Accuracy and speed tests
+├── biologos/                     # Main Python library and command-line tool
+├── crates/logos_semiring/        # Fast Rust search engine
 ├── data/
-│   ├── sample_pkg25s4/           # Ready-to-run sample dataset
-│   ├── raw_pkg25s4/              # Full raw PubMed data files (gitignored)
-│   └── partitions/               # Local graph shards (gitignored)
-├── logoskg_prov/                 # Compatibility wrapper for older imports
-├── notebooks/                    # Interactive Jupyter notebook walkthroughs
+│   ├── sample_pkg25s4/           # Small sample dataset included in this repo
+│   ├── raw_pkg25s4/              # Folder for full raw PubMed files
+│   └── partitions/               # Processed data files saved locally
+├── logoskg_prov/                 # Supports older import names
+├── notebooks/                    # Step-by-step Jupyter notebooks
 ├── scripts/                      # Setup and helper scripts
-├── src/                          # Core engine, storage, data loaders, conflict logic, and MCP tools
-├── tests/                        # Unit, accuracy, leakage, and scale tests
-└── tutorials/examples/           # Python quickstarts and MCP server examples
+├── src/                          # Core search, storage, data loading, and conflict logic
+├── tests/                        # Automated test suite
+└── tutorials/examples/           # Ready-to-run Python examples
 ```
 
 ---
 
-## Verified Guarantees
+## Test Results
 
 | What Is Tested | Test File | Result |
 | --- | --- | --- |
-| **Match with LogosKG** | [tests/test_logos_parity.py](https://github.com/ADOREMOS003/BioLogos/blob/main/tests/test_logos_parity.py) | 100% agreement with reference backends (`Jaccard = 1.00`) |
-| **Evidence Math Consistency** | [crates/logos_semiring/src/lib.rs](https://github.com/ADOREMOS003/BioLogos/blob/main/crates/logos_semiring/src/lib.rs), [tests/test_semiring_laws.py](https://github.com/ADOREMOS003/BioLogos/blob/main/tests/test_semiring_laws.py) | Exact match across all 4 evaluation rules (error `< 1e-12`) |
-| **Order Independence** | [benchmarks/track_a_conflict_pack.py](https://github.com/ADOREMOS003/BioLogos/blob/main/benchmarks/track_a_conflict_pack.py) | 0% result changes across 50 shuffled runs (0/196), `Macro-F1 = 1.00` |
-| **Repeat Query Speed** | [benchmarks/track_b_open_world.py](https://github.com/ADOREMOS003/BioLogos/blob/main/benchmarks/track_b_open_world.py) | Under 0.15 ms for cached 3-hop queries, 0 network calls |
+| **Matches LogosKG** | [tests/test_logos_parity.py](https://github.com/ADOREMOS003/BioLogos/blob/main/tests/test_logos_parity.py) | 100% identical results |
+| **Math Accuracy** | [crates/logos_semiring/src/lib.rs](https://github.com/ADOREMOS003/BioLogos/blob/main/crates/logos_semiring/src/lib.rs), [tests/test_semiring_laws.py](https://github.com/ADOREMOS003/BioLogos/blob/main/tests/test_semiring_laws.py) | Verified exact across all core checks |
+| **Consistent Order** | [benchmarks/track_a_conflict_pack.py](https://github.com/ADOREMOS003/BioLogos/blob/main/benchmarks/track_a_conflict_pack.py) | 0 changed answers across 50 shuffled runs (100% accuracy) |
+| **Repeat Query Speed** | [benchmarks/track_b_open_world.py](https://github.com/ADOREMOS003/BioLogos/blob/main/benchmarks/track_b_open_world.py) | Under 0.15 ms offline with no internet calls |
 
 ---
 
-## Licensing & Attribution
+## License
 
-- **Core Code** (`crates/logos_semiring/`, `biologos/`, `src/conflict_eval/`, `src/engine/`, `src/storage/`, `src/pkg_loader/`, `src/mcp_gateway/`): Open-sourced under the [MIT License](https://github.com/ADOREMOS003/BioLogos/blob/main/LICENSE).
-- **Adapted LogosKG Code** (`src/logos_ref/`): Adapted from [LARK-NLP-Lab/LogosKG](https://github.com/LARK-NLP-Lab/LogosKG) (Cheng et al., ACL 2026) under **CC BY-NC 4.0** (academic and non-commercial research).
-- See [LICENSE_INFO.md](https://github.com/ADOREMOS003/BioLogos/blob/main/LICENSE_INFO.md) for the full module and dataset license breakdown.
+- **Core Code** (`crates/logos_semiring/`, `biologos/`, `src/conflict_eval/`, `src/engine/`, `src/storage/`, `src/pkg_loader/`, `src/mcp_gateway/`): [MIT License](https://github.com/ADOREMOS003/BioLogos/blob/main/LICENSE).
+- **Adapted LogosKG Code** (`src/logos_ref/`): Adapted from [LARK-NLP-Lab/LogosKG](https://github.com/LARK-NLP-Lab/LogosKG) (Cheng et al., ACL 2026) under **CC BY-NC 4.0** (academic and non-commercial use).
+- See [LICENSE_INFO.md](https://github.com/ADOREMOS003/BioLogos/blob/main/LICENSE_INFO.md) for full details.
 
 ---
 
 ## Citation
 
-If you use BioLogos in your research, please cite it using GitHub's **Cite this repository** button ([CITATION.cff](https://github.com/ADOREMOS003/BioLogos/blob/main/CITATION.cff)):
+If you use BioLogos in your work, please cite it using GitHub's **Cite this repository** button ([CITATION.cff](https://github.com/ADOREMOS003/BioLogos/blob/main/CITATION.cff)):
 
 ```bibtex
 @software{adoremos_biologos_2026,
