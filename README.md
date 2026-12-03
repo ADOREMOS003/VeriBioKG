@@ -68,15 +68,14 @@ flowchart TD
     classDef out fill:#f3e8ff,stroke:#9333ea,stroke-width:1.5px,color:#3b0764
 ```
 
-### How a Query Flows Through `BioLogos`
+### How a Query Flows Through BioLogos
 
 BioLogos answers biomedical questions by combining fast local search, on-demand updates from public databases, and transparent handling of conflicting research:
 
-Fast Local Loading: The full PubMed knowledge graph is stored on Google Drive. For each query, BioLogos downloads and verifies only the relevant sections so it can search locally at high speed.
-Paper-Level Evidence Tracking: Instead of returning a simple yes or no, BioLogos traces the chain of papers behind each answer. It keeps supporting and opposing studies separate while automatically filtering out retracted or future-dated papers.
-Live NIH Updates: If local data is missing, outdated, or inconclusive, BioLogos checks public NIH databases (such as PubMed and ClinicalTrials.gov) for new evidence. Verified updates are saved locally so repeat queries run instantly offline.
-Clear Conflict Handling: Rather than guessing a single consensus, BioLogos separates context differences (such as results in mice vs. human cells) from direct scientific disagreements. When studies genuinely disagree, it prioritizes clinical trials over preprints while still listing opposing papers under limitations.
-
+- **Fast Local Loading:** The full PubMed knowledge graph is stored on Google Drive. For each query, BioLogos downloads and verifies only the relevant sections so it can search locally at high speed.
+- **Paper-Level Evidence Tracking:** Instead of returning a simple yes or no, BioLogos traces the chain of papers behind each answer. It keeps supporting and opposing studies separate while automatically filtering out retracted or future-dated papers.
+- **Live NIH Updates:** If local data is missing, outdated, or inconclusive, BioLogos checks public NIH databases (such as PubMed and ClinicalTrials.gov) for new evidence. Verified updates are saved locally so repeat queries run instantly offline.
+- **Clear Conflict Handling:** Rather than guessing a single consensus, BioLogos separates context differences (such as results in mice vs. human cells) from direct scientific disagreements. When studies genuinely disagree, it prioritizes clinical trials over preprints while still listing opposing papers under limitations.
 ## Quick Installation
 
 Requires **Python 3.10+** (`3.12` pinned in [`.python-version`](.python-version)), [`uv`](https://docs.astral.sh/uv/), and the **Rust toolchain** (`cargo` / `rustc`).
