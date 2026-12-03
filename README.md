@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>A Biomedical Knowledge Graph for Finding and Resolving Conflicting Research</strong><br/>
-  <em>Paper-Level Citations &middot; PubMed Data &middot; Fast Local Search &middot; Live NIH Updates</em>
+  <em>Paper-Level Citations &middot; PubMed Data &middot; Fast Local Search &middot; Live Updates</em>
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 
 Most biomedical knowledge graphs only tell you *if* two concepts are connected, losing track of which papers agree or disagree. Standard AI search tools paste abstracts into a prompt—often changing their answer when papers are reordered, or mixing mouse studies together with human clinical trials.
 
-**BioLogos** solves both problems. Built in Rust (extending [LogosKG](https://github.com/LARK-NLP-Lab/LogosKG), [ProvSQL](https://github.com/PierreSenellart/provsql), and [PERAG](https://github.com/ZubariaForthAcc/PERAGv1)), it tracks **supporting** and **opposing** papers separately across multi-step links, notes the study context (such as species, cell type, and trial stage), and pulls live NIH updates when needed.
+**BioLogos** solves both problems. Built in Rust (extending [LogosKG](https://github.com/LARK-NLP-Lab/LogosKG), [ProvSQL](https://github.com/PierreSenellart/provsql), and [PERAG](https://github.com/ZubariaForthAcc/PERAGv1)), it tracks **supporting** and **opposing** papers separately across multi-step links, notes the study context (such as species, cell type, and trial stage), and pulls live updates when needed from PubMed.
 
 ---
 
