@@ -1,19 +1,6 @@
 
 # VeriBioKG
 
-<p align="center">
-  <strong>A Biomedical Knowledge Graph for Finding and Resolving Conflicting Research</strong><br/>
-  <em>Paper-Level Citations &middot; PubMed Data &middot; Fast Local Search &middot; Live NIH Updates</em>
-</p>
-
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20%2F%20CC--BY--NC--4.0-blue.svg" alt="License"/></a>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+"/>
-  <img src="https://img.shields.io/badge/Built%20With-Rust-orange.svg" alt="Rust"/>
-  <img src="https://img.shields.io/badge/Order%20Consistency-100%25-brightgreen.svg" alt="Order Consistency"/>
-  <img src="https://img.shields.io/badge/Benchmarks-Reproducible-purple.svg" alt="Reproducible Benchmarks"/>
-</p>
-
 ---
 
 Most biomedical knowledge graphs only tell you *if* two concepts are connected, losing track of which papers agree or disagree. Standard AI search tools paste abstracts into a prompt—often changing their answer when papers are reordered, or mixing mouse studies together with human clinical trials.
