@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong> A Traceable Multi-Hop Reasoning Engine to Trace Contradictory Evidence in Large Biomedical Datasets and Libraries
-  <em>Exact Paper-Level Provenance &middot; PubMed Knowledge Graph 2.1 (<code>PKG25S4</code>) &middot; Google Drive + Local SSD Cache &middot; Live NIH Read-Through</em>
+  <em>Exact Paper-Level Provenance &middot; PubMed Knowledge Graph 2.1 (<code>PKG25S4</code>) &middot
 </p>
 
 <p align="center">
