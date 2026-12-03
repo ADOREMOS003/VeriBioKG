@@ -1,5 +1,5 @@
 """
-Verification Proof 6: GitHub Repository Structure, Ergonomic Public SDK (`biologos`),
+Verification Proof 6: GitHub Repository Structure, Ergonomic Public SDK (`veribiokg`),
 Committed `data/sample_pkg25s4/` Dataset, Runnable Tutorials, and Notebook Validity.
 """
 
@@ -10,22 +10,22 @@ from pathlib import Path
 import subprocess
 import sys
 
-import biologos
-from biologos import BioLogosEngine, ConflictState
+import veribiokg
+from veribiokg import VeriBioKGEngine, ConflictState
 import logoskg_prov
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_public_sdk_exports_and_sample_tsv_convenience_loader() -> None:
-    assert biologos.__version__ == "0.1.0"
+    assert veribiokg.__version__ == "0.1.0"
     assert logoskg_prov.__version__ == "0.1.0"
-    assert biologos.BioLogosEngine is logoskg_prov.LogosKGProvEngine
+    assert veribiokg.VeriBioKGEngine is logoskg_prov.LogosKGProvEngine
 
     sample_dir = REPO_ROOT / "data" / "sample_pkg25s4"
     assert sample_dir.exists()
 
-    engine = BioLogosEngine.from_tsv_dir(sample_dir, num_partitions=4)
+    engine = VeriBioKGEngine.from_tsv_dir(sample_dir, num_partitions=4)
     owned_tmp = engine._owned_temp_dir
     assert owned_tmp is not None and owned_tmp.exists()
 
@@ -60,7 +60,7 @@ def test_public_sdk_exports_and_sample_tsv_convenience_loader() -> None:
 
 def test_from_local_tsv_and_zero_removed_storage_remnants() -> None:
     # Default from_local() resolves local sample dataset offline without cloud access
-    engine = BioLogosEngine.from_local()
+    engine = VeriBioKGEngine.from_local()
     owned_tmp = engine._owned_temp_dir
     assert owned_tmp is not None and owned_tmp.exists()
     try:
@@ -75,11 +75,11 @@ def test_from_local_tsv_and_zero_removed_storage_remnants() -> None:
 
     # Zero deprecated cloud-drive remnants across repo docs, source, tutorials, and notebooks
     forbidden_terms = ("google " + "drive", "g" + "drive")
-    for sub in ("README.md", "data/README.md", ".env.example", "notebooks/01_biologos_walkthrough.ipynb"):
+    for sub in ("README.md", "data/README.md", ".env.example", "notebooks/01_veribiokg_walkthrough.ipynb"):
         text = (REPO_ROOT / sub).read_text(encoding="utf-8").lower()
         for term in forbidden_terms:
             assert term not in text
-    for py_dir in ("src", "biologos", "tutorials", "benchmarks"):
+    for py_dir in ("src", "veribiokg", "tutorials", "benchmarks"):
         for py_file in (REPO_ROOT / py_dir).rglob("*.py"):
             content = py_file.read_text(encoding="utf-8").lower()
             for term in forbidden_terms:
@@ -101,7 +101,7 @@ def test_runnable_tutorials_and_notebook_json_validity() -> None:
         )
         assert proc.returncode == 0, f"{script.name} failed:\n{proc.stderr}"
 
-    nb_path = REPO_ROOT / "notebooks" / "01_biologos_walkthrough.ipynb"
+    nb_path = REPO_ROOT / "notebooks" / "01_veribiokg_walkthrough.ipynb"
     nb_data = json.loads(nb_path.read_text(encoding="utf-8"))
     assert nb_data["nbformat"] == 4
     assert len(nb_data["cells"]) >= 3

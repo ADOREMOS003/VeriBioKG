@@ -166,7 +166,7 @@ class BiomedicalAPIClient:
         self._client = httpx.Client(
             transport=self.counting_transport,
             timeout=timeout,
-            headers={"User-Agent": "BioLogos/0.1 (Academic Biomedical Provenance Research)"},
+            headers={"User-Agent": "VeriBioKG/0.1 (Academic Biomedical Provenance Research)"},
         )
 
     @property

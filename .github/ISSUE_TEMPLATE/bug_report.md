@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a bug in BioLogos (semiring math, PyO3 FFI, PKG25S4 ingestion, or MCP gateway)
+about: Report a bug in VeriBioKG (semiring math, PyO3 FFI, PKG25S4 ingestion, or MCP gateway)
 title: "[Bug]: "
 labels: bug
 ---

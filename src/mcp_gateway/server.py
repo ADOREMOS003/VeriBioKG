@@ -26,7 +26,7 @@ def create_biomedical_mcp_server(
 ) -> FastMCP:
     """Create and configure the `FastMCP` server bound to `api_client` and optional `engine`."""
     client = api_client or BiomedicalAPIClient()
-    mcp = FastMCP("BioLogos-Biomedical-Gateway")
+    mcp = FastMCP("VeriBioKG-Biomedical-Gateway")
 
     @mcp.tool()
     def pubtator3_normalize_and_extract(

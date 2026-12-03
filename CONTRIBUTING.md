@@ -1,4 +1,4 @@
-# Contributing to `BioLogos`
+# Contributing to `VeriBioKG`
 
 Contributions are welcome across Rust semiring kernels, `PKG25S4` Table C loaders, FastMCP biomedical connectors, and conflict benchmarks!
 

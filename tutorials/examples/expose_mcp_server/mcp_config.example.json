@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "biologos": {
-      "command": "biologos",
+    "veribiokg": {
+      "command": "veribiokg",
       "args": [
         "mcp-serve",
         "--transport",
@@ -10,7 +10,7 @@
       "env": {
         "NCBI_API_KEY": "your_ncbi_api_key_here",
         "HF_TOKEN": "your_hf_token_here",
-        "BIOLOGOS_HF_REPO": "ADOREMOS003/BioLogos-PKG25S4"
+        "VERIBIOKG_HF_REPO": "ADOREMOS003/VeriBioKG-PKG25S4"
       }
     }
   }

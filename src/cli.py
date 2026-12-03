@@ -1,11 +1,11 @@
 """
-Turnkey Command-Line Interface (`biologos`).
+Turnkey Command-Line Interface (`veribiokg`).
 
 Subcommands:
-  - `biologos ingest`:    Out-of-core streaming `PKG25S4` Table C TSV -> CSR/Arrow shards + Hugging Face Hub sync
-  - `biologos query`:     Execute k-hop signed How-provenance queries + 4-state conflict separation
-  - `biologos benchmark`: Run Track A (closed-pack + 50x permutations) and/or Track B (open-world)
-  - `biologos mcp-serve`: Launch the FastMCP biomedical gateway server
+  - `veribiokg ingest`:    Out-of-core streaming `PKG25S4` Table C TSV -> CSR/Arrow shards + Hugging Face Hub sync
+  - `veribiokg query`:     Execute k-hop signed How-provenance queries + 4-state conflict separation
+  - `veribiokg benchmark`: Run Track A (closed-pack + 50x permutations) and/or Track B (open-world)
+  - `veribiokg mcp-serve`: Launch the FastMCP biomedical gateway server
 """
 
 from __future__ import annotations
@@ -104,8 +104,8 @@ def _cmd_query(args: argparse.Namespace) -> int:
     has_explicit_store = bool(
         getattr(args, "store_dir", None)
         or getattr(args, "hf_repo", None)
-        or os.environ.get("BIOLOGOS_STORE_DIR", "").strip()
-        or os.environ.get("BIOLOGOS_HF_REPO", "").strip()
+        or os.environ.get("VERIBIOKG_STORE_DIR", "").strip()
+        or os.environ.get("VERIBIOKG_HF_REPO", "").strip()
     )
     if getattr(args, "local_dir", None) or not has_explicit_store:
         engine = LogosKGProvEngine.from_local(
@@ -220,8 +220,8 @@ def _cmd_mcp_serve(args: argparse.Namespace) -> int:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="biologos",
-        description="BioLogos: Signed How-Provenance Semiring Biomedical Knowledge Graph CLI",
+        prog="veribiokg",
+        description="VeriBioKG: Signed How-Provenance Semiring Biomedical Knowledge Graph CLI",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -239,7 +239,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=50_000,
         help="Max entities to inline in manifest.json before switching purely to Parquet/NPY sidecars",
     )
-    p_ing.add_argument("--hf-repo", default=None, help="Hugging Face Dataset repo ID, e.g. ADOREMOS003/BioLogos-PKG25S4")
+    p_ing.add_argument("--hf-repo", default=None, help="Hugging Face Dataset repo ID, e.g. ADOREMOS003/VeriBioKG-PKG25S4")
     p_ing.add_argument("--store-dir", default=None, help="Local dataset store directory")
     p_ing.add_argument("--nvme-cache-dir", default=None, help="Optional local NVMe staging cache path")
     p_ing.set_defaults(func=_cmd_ingest)
@@ -253,7 +253,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Local TSV directory or pre-built partition directory (defaults to local sample/partitions)",
     )
-    p_qry.add_argument("--hf-repo", default=None, help="Optional Hugging Face Dataset repo ID, e.g. ADOREMOS003/BioLogos-PKG25S4")
+    p_qry.add_argument("--hf-repo", default=None, help="Optional Hugging Face Dataset repo ID, e.g. ADOREMOS003/VeriBioKG-PKG25S4")
     p_qry.add_argument("--store-dir", default=None, help="Local dataset store directory")
     p_qry.add_argument("--nvme-cache-dir", default=None, help="Local NVMe LRU cache directory")
     p_qry.add_argument("--seed", action="append", required=True, help="Seed entity name (repeatable)")
@@ -287,7 +287,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Local TSV directory or pre-built partition directory (defaults to local sample/partitions)",
     )
-    p_mcp.add_argument("--hf-repo", default=None, help="Optional Hugging Face Dataset repo ID, e.g. ADOREMOS003/BioLogos-PKG25S4")
+    p_mcp.add_argument("--hf-repo", default=None, help="Optional Hugging Face Dataset repo ID, e.g. ADOREMOS003/VeriBioKG-PKG25S4")
     p_mcp.add_argument("--store-dir", default=None, help="Local dataset store directory")
     p_mcp.add_argument("--nvme-cache-dir", default=None, help="Optional local NVMe cache directory")
     p_mcp.add_argument("--transport", default="stdio", choices=["stdio", "sse"])

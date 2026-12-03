@@ -1,8 +1,8 @@
 """
-BioLogos: Biomedical Knowledge Graph Engine with Paper-Level Evidence Tracking.
+VeriBioKG: Biomedical Knowledge Graph Engine with Paper-Level Evidence Tracking.
 
-Public Python SDK (`biologos`) exposing:
-  - Engine & Read-Through Overlay (`BioLogosEngine`, `LogosKGProvEngine`, `QueryProvenanceResult`, `FrontierMissReason`)
+Public Python SDK (`veribiokg`) exposing:
+  - Engine & Read-Through Overlay (`VeriBioKGEngine`, `LogosKGProvEngine`, `QueryProvenanceResult`, `FrontierMissReason`)
   - Dual Signed How-Provenance Semiring (`HowPolynomial`, `SignedHowElement`, `ScopeSignature`, `ProvVar`)
   - 4-State Biomedical Conflict Separation (`ConflictState`, `separate_and_classify_conflict`, `compute_macro_f1`)
   - Tiered Hugging Face Hub + Local NVMe LRU Storage (`TieredHubStorageManager`, `HuggingFaceHubBackend`, `LocalStoreBackend`, `MockHubBackend`)
@@ -26,7 +26,7 @@ from src.conflict_eval.provenance_separator import (
     separate_and_classify_conflict,
 )
 from src.engine.read_through import (
-    BioLogosEngine,
+    VeriBioKGEngine,
     FrontierMissReason,
     LogosKGProvEngine,
     QueryProvenanceResult,
@@ -53,7 +53,7 @@ __version__ = "0.1.0"
 __all__ = [
     "__version__",
     "logos_semiring",
-    "BioLogosEngine",
+    "VeriBioKGEngine",
     "LogosKGProvEngine",
     "QueryProvenanceResult",
     "FrontierMissReason",

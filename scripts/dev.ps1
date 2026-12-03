@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Windows PowerShell development task runner for BioLogos (equivalent to Makefile).
+    Windows PowerShell development task runner for VeriBioKG (equivalent to Makefile).
 .EXAMPLE
     .\scripts\dev.ps1 check
     .\scripts\dev.ps1 demo
@@ -23,7 +23,7 @@ if (Test-Path "$env:USERPROFILE\.cargo\bin") {
 
 switch ($Task) {
     "help" {
-        Write-Host "BioLogos Windows Task Runner" -ForegroundColor Cyan
+        Write-Host "VeriBioKG Windows Task Runner" -ForegroundColor Cyan
         Write-Host "  install    Provision .venv via uv and compile PyO3 Rust wheel"
         Write-Host "  build      Rebuild PyO3 logos_semiring extension (--release)"
         Write-Host "  check      Run cargo test, SDK import check, and pytest"
@@ -57,13 +57,13 @@ switch ($Task) {
     }
     { $_ -in @("check", "test") } {
         cargo test --offline --manifest-path (Join-Path $RepoRoot "Cargo.toml")
-        & $VenvPy -c "import biologos; print('biologos', biologos.__version__, 'OK')"
+        & $VenvPy -c "import veribiokg; print('veribiokg', veribiokg.__version__, 'OK')"
         & $PytestExe (Join-Path $RepoRoot "tests") -v -c (Join-Path $RepoRoot "pyproject.toml")
     }
     "benchmark" {
         Push-Location $RepoRoot
         try {
-            & $VenvPy -m biologos.cli benchmark --track all
+            & $VenvPy -m veribiokg.cli benchmark --track all
         } finally {
             Pop-Location
         }

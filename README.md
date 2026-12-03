@@ -1,4 +1,4 @@
-# BioLogos
+# VeriBioKG
 
 <p align="center">
   <strong>A Traceable Multi-Hop Reasoning Engine to Trace Contradictory Evidence in Large Biomedical Datasets and Libraries</strong><br/>
@@ -17,7 +17,7 @@
 
 Standard knowledge graphs tell you *whether* two biomedical concepts are connected, erasing which papers support vs. contradict the link. Standard LLM RAG pastes abstracts into a prompt—often flipping its answer when you shuffle document order, or averaging a mouse study together with a human Phase III clinical trial.
 
-**`BioLogos`** solves both problems: its Rust sparse-matrix engine ([`LogosKG`](https://github.com/LARK-NLP-Lab/LogosKG) CSR layout + [`ProvSQL`](https://github.com/PierreSenellart/provsql)/[`PERAG`](https://github.com/ZubariaForthAcc/PERAGv1) How-provenance algebra) tracks **supporting (`P+`)** and **opposing (`P-`)** source papers across multi-hop pathways without letting them cancel out, tags every path with its biological context (species, cell type, clinical trial tier), and pulls live NIH updates on demand.
+**`VeriBioKG`** solves both problems: its Rust sparse-matrix engine ([`LogosKG`](https://github.com/LARK-NLP-Lab/LogosKG) CSR layout + [`ProvSQL`](https://github.com/PierreSenellart/provsql)/[`PERAG`](https://github.com/ZubariaForthAcc/PERAGv1) How-provenance algebra) tracks **supporting (`P+`)** and **opposing (`P-`)** source papers across multi-hop pathways without letting them cancel out, tags every path with its biological context (species, cell type, clinical trial tier), and pulls live NIH updates on demand.
 
 ---
 
@@ -68,11 +68,11 @@ flowchart TD
     classDef out fill:#f3e8ff,stroke:#9333ea,stroke-width:1.5px,color:#3b0764
 ```
 
-### How a Query Flows Through `BioLogos`
-1. **Local Dataset Import, SSD Speed:** Import raw `PKG25S4` TSVs or pre-built partitions directly from disk (`BioLogosEngine.from_local(...)`)—with optional Hugging Face Hub sync—staging only active slices into a SHA-256-verified local SSD cache.
+### How a Query Flows Through `VeriBioKG`
+1. **Local Dataset Import, SSD Speed:** Import raw `PKG25S4` TSVs or pre-built partitions directly from disk (`VeriBioKGEngine.from_local(...)`)—with optional Hugging Face Hub sync—staging only active slices into a SHA-256-verified local SSD cache.
 2. **Rust Multi-Hop Paper Tracking:** Instead of passing `True`/`False` across hops, the Rust kernel builds exact algebraic evidence chains—keeping supporting (`P+`) and opposing (`P-`) papers separate while filtering retracted papers or future dates in $O(1)$ time.
-3. **Live NIH Updates Only When Needed:** If a query hits a gap, outdated papers, or an unresolved preclinical tie, `BioLogos` queries **PubTator 3.0**, **LitVar 2.0**, **PubMed**, and **ClinicalTrials.gov v2**, validates the new facts, and saves them to an append-only log so repeat queries finish in **`< 0.15 ms` with zero network calls**.
-4. **4-Way Scientific Conflict Separation (`0.0%` Order Bias):** Rather than guessing a noisy consensus, `BioLogos` separates context differences (**Apparent Conflict**, e.g., works in mice vs. fails in human cells) from genuine head-to-head disagreements (**Substantive Conflict**, weighing Phase II/III trials over preprints while preserving opposing PMIDs under `limitations`).
+3. **Live NIH Updates Only When Needed:** If a query hits a gap, outdated papers, or an unresolved preclinical tie, `VeriBioKG` queries **PubTator 3.0**, **LitVar 2.0**, **PubMed**, and **ClinicalTrials.gov v2**, validates the new facts, and saves them to an append-only log so repeat queries finish in **`< 0.15 ms` with zero network calls**.
+4. **4-Way Scientific Conflict Separation (`0.0%` Order Bias):** Rather than guessing a noisy consensus, `VeriBioKG` separates context differences (**Apparent Conflict**, e.g., works in mice vs. fails in human cells) from genuine head-to-head disagreements (**Substantive Conflict**, weighing Phase II/III trials over preprints while preserving opposing PMIDs under `limitations`).
 
 ---
 
@@ -82,8 +82,8 @@ Requires **Python 3.10+** (`3.12` pinned in [`.python-version`](.python-version)
 
 ### Option 1: Linux / macOS (`Makefile` + `uv`, `PROTON`-style)
 ```bash
-git clone https://github.com/ADOREMOS003/BioLogos.git
-cd BioLogos
+git clone https://github.com/ADOREMOS003/VeriBioKG.git
+cd VeriBioKG
 
 make install
 make check
@@ -91,14 +91,14 @@ make check
 
 ### Option 2: Windows PowerShell (`scripts/dev.ps1`)
 ```powershell
-git clone https://github.com/ADOREMOS003/BioLogos.git
-cd BioLogos
+git clone https://github.com/ADOREMOS003/VeriBioKG.git
+cd VeriBioKG
 
 .\scripts\dev.ps1 install
 .\scripts\dev.ps1 check
 ```
 
-*(Optional)* Copy `.env.example` to `.env` to configure `NCBI_API_KEY` (raises live NCBI rate limit from `3 req/s` to `10 req/s`), `HF_TOKEN`, and `BIOLOGOS_HF_REPO`.
+*(Optional)* Copy `.env.example` to `.env` to configure `NCBI_API_KEY` (raises live NCBI rate limit from `3 req/s` to `10 req/s`), `HF_TOKEN`, and `VERIBIOKG_HF_REPO`.
 
 ---
 
@@ -107,9 +107,9 @@ cd BioLogos
 Run directly on the included [`data/sample_pkg25s4/`](data/sample_pkg25s4) mini `PKG25S4` dataset:
 
 ```python
-from biologos import BioLogosEngine
+from veribiokg import VeriBioKGEngine
 
-engine = BioLogosEngine.from_local("data/sample_pkg25s4", num_partitions=4)
+engine = VeriBioKGEngine.from_local("data/sample_pkg25s4", num_partitions=4)
 try:
     # 1. Multi-hop translational chain: rs113488022 -> BRAF -> Dabrafenib -> NCT06123456
     res = engine.query_k_hop_provenance(["rs113488022"], hops=3, target_entity="NCT06123456")
@@ -126,22 +126,22 @@ Or run the turnkey tutorials and notebooks:
 ```bash
 make demo        # or .\scripts\dev.ps1 demo on Windows
 make benchmark   # Track A (50x permutation flip audit) + Track B (open-world latency)
-make jupyterlab  # Open notebooks/01_biologos_walkthrough.ipynb
+make jupyterlab  # Open notebooks/01_veribiokg_walkthrough.ipynb
 ```
 
 ---
 
-## Turnkey CLI (`biologos`)
+## Turnkey CLI (`veribiokg`)
 
 ```bash
 # Import local PKG25S4 Table C TSVs out-of-core into 64 degree-balanced local shards
-biologos ingest --raw-dir data/raw_pkg25s4 --out-dir data/partitions/pkg25s4 --partitions 64
+veribiokg ingest --raw-dir data/raw_pkg25s4 --out-dir data/partitions/pkg25s4 --partitions 64
 
 # Query directly from local shards or TSVs with O(1) temporal cutoff, beam pruning & MCP read-through
-biologos query --local-dir data/partitions/pkg25s4 --seed rs113488022 --target NCT06123456 --hops 3 --cutoff 202508 --beam-width 2000 --read-through
+veribiokg query --local-dir data/partitions/pkg25s4 --seed rs113488022 --target NCT06123456 --hops 3 --cutoff 202508 --beam-width 2000 --read-through
 
 # Expose all 4 FastMCP tools (PubTator 3.0, LitVar 2.0, PubMed, ClinicalTrials.gov v2)
-biologos mcp-serve --local-dir data/partitions/pkg25s4 --transport stdio
+veribiokg mcp-serve --local-dir data/partitions/pkg25s4 --transport stdio
 ```
 
 ---
@@ -149,11 +149,11 @@ biologos mcp-serve --local-dir data/partitions/pkg25s4 --transport stdio
 ### Repository Structure
 
 ```text
-BioLogos/
+VeriBioKG/
 ├── .agent/skills/leakage-audit/  # Checks for data leakage and order bias
 ├── .github/workflows/ci.yml      # Automated tests for Ubuntu and Windows
 ├── benchmarks/                   # Conflict-handling and live-query benchmarks
-├── biologos/                     # Main Python package and CLI
+├── veribiokg/                     # Main Python package and CLI
 ├── crates/logos_semiring/        # High-speed Rust graph engine
 ├── data/
 │   ├── sample_pkg25s4/           # Ready-to-run sample dataset
@@ -171,27 +171,27 @@ BioLogos/
 
 | What Is Tested | Test File | Result |
 | --- | --- | --- |
-| **Match with LogosKG** | [tests/test_logos_parity.py](https://github.com/ADOREMOS003/BioLogos/blob/main/tests/test_logos_parity.py) | 100% agreement with reference backends (`Jaccard = 1.00`) |
-| **Evidence Math Consistency** | [crates/logos_semiring/src/lib.rs](https://github.com/ADOREMOS003/BioLogos/blob/main/crates/logos_semiring/src/lib.rs), [tests/test_semiring_laws.py](https://github.com/ADOREMOS003/BioLogos/blob/main/tests/test_semiring_laws.py) | Exact match across all 4 evaluation rules (error `< 1e-12`) |
-| **Order Independence** | [benchmarks/track_a_conflict_pack.py](https://github.com/ADOREMOS003/BioLogos/blob/main/benchmarks/track_a_conflict_pack.py) | 0% result changes across 50 shuffled runs (0/196), `Macro-F1 = 1.00` |
-| **Repeat Query Speed** | [benchmarks/track_b_open_world.py](https://github.com/ADOREMOS003/BioLogos/blob/main/benchmarks/track_b_open_world.py) | Under 0.15 ms for cached 3-hop queries, 0 network calls |
+| **Match with LogosKG** | [tests/test_logos_parity.py](https://github.com/ADOREMOS003/VeriBioKG/blob/main/tests/test_logos_parity.py) | 100% agreement with reference backends (`Jaccard = 1.00`) |
+| **Evidence Math Consistency** | [crates/logos_semiring/src/lib.rs](https://github.com/ADOREMOS003/VeriBioKG/blob/main/crates/logos_semiring/src/lib.rs), [tests/test_semiring_laws.py](https://github.com/ADOREMOS003/VeriBioKG/blob/main/tests/test_semiring_laws.py) | Exact match across all 4 evaluation rules (error `< 1e-12`) |
+| **Order Independence** | [benchmarks/track_a_conflict_pack.py](https://github.com/ADOREMOS003/VeriBioKG/blob/main/benchmarks/track_a_conflict_pack.py) | 0% result changes across 50 shuffled runs (0/196), `Macro-F1 = 1.00` |
+| **Repeat Query Speed** | [benchmarks/track_b_open_world.py](https://github.com/ADOREMOS003/VeriBioKG/blob/main/benchmarks/track_b_open_world.py) | Under 0.15 ms for cached 3-hop queries, 0 network calls |
 
 ### Licensing & Attribution
 
-- **Core Code** (`crates/logos_semiring/`, `biologos/`, `src/conflict_eval/`, `src/engine/`, `src/storage/`, `src/pkg_loader/`, `src/mcp_gateway/`): Open-sourced under the [MIT License](https://github.com/ADOREMOS003/BioLogos/blob/main/LICENSE).
+- **Core Code** (`crates/logos_semiring/`, `veribiokg/`, `src/conflict_eval/`, `src/engine/`, `src/storage/`, `src/pkg_loader/`, `src/mcp_gateway/`): Open-sourced under the [MIT License](https://github.com/ADOREMOS003/VeriBioKG/blob/main/LICENSE).
 - **Adapted LogosKG Code** (`src/logos_ref/`): Adapted from [LARK-NLP-Lab/LogosKG](https://github.com/LARK-NLP-Lab/LogosKG) (Cheng et al., ACL 2026) under **CC BY-NC 4.0** (academic and non-commercial research).
-- See [LICENSE_INFO.md](https://github.com/ADOREMOS003/BioLogos/blob/main/LICENSE_INFO.md) for the full module and dataset license breakdown.
+- See [LICENSE_INFO.md](https://github.com/ADOREMOS003/VeriBioKG/blob/main/LICENSE_INFO.md) for the full module and dataset license breakdown.
 
 ### Citation
 
-If you use BioLogos in your research, please cite it using GitHub's **Cite this repository** button ([CITATION.cff](https://github.com/ADOREMOS003/BioLogos/blob/main/CITATION.cff)):
+If you use VeriBioKG in your research, please cite it using GitHub's **Cite this repository** button ([CITATION.cff](https://github.com/ADOREMOS003/VeriBioKG/blob/main/CITATION.cff)):
 
 ```bibtex
-@software{adoremos_biologos_2026,
-  title   = {BioLogos: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine},
+@software{adoremos_veribiokg_2026,
+  title   = {VeriBioKG: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine},
   author  = {Adoremos, I.},
   year    = {2026},
-  url     = {https://github.com/ADOREMOS003/BioLogos},
+  url     = {https://github.com/ADOREMOS003/VeriBioKG},
   version = {0.1.0}
 }
 ```

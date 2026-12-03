@@ -1,4 +1,4 @@
-name: BioLogos CI
+name: VeriBioKG CI
 
 on:
   push:

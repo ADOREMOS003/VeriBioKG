@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# BioLogos Unix / macOS / Colab Bootstrap Script (modeled on snap-stanford/Biomni)
+# VeriBioKG Unix / macOS / Colab Bootstrap Script (modeled on snap-stanford/Biomni)
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 

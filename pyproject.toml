@@ -3,9 +3,9 @@ requires = ["maturin>=1.7,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "biologos"
+name = "veribiokg"
 version = "0.1.0"
-description = "BioLogos: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine"
+description = "VeriBioKG: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT (Core) / CC BY-NC 4.0 (Adapted LogosKG Partitioning & CSR Layout)" }
@@ -41,8 +41,8 @@ dependencies = [
 ]
 
 [project.scripts]
-biologos = "biologos.cli:main"
-logoskg-prov = "biologos.cli:main"
+veribiokg = "veribiokg.cli:main"
+logoskg-prov = "veribiokg.cli:main"
 
 [project.optional-dependencies]
 hf = [
@@ -60,7 +60,7 @@ dev = [
 [tool.maturin]
 manifest-path = "crates/logos_semiring/Cargo.toml"
 module-name = "logos_semiring"
-python-packages = ["biologos", "logoskg_prov", "src", "benchmarks"]
+python-packages = ["veribiokg", "logoskg_prov", "src", "benchmarks"]
 features = ["extension-module"]
 
 [tool.pytest.ini_options]

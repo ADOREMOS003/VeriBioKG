@@ -1,0 +1,151 @@
+[35m.env.example[m[36m:[m[1;31mBIOLOGOS[m_HF_REPO=ADOREMOS003/[1;31mBioLogos[m-PKG25S4
+[35m.env.example[m[36m:[m[1;31mBIOLOGOS[m_STORE_DIR=
+[35m.env.example[m[36m:[m# Default: ~/.cache/[1;31mbiologos[m
+[35m.env.example[m[36m:[m[1;31mBIOLOGOS[m_NVME_CACHE_DIR=
+[35m.github/ISSUE_TEMPLATE/bug_report.md[m[36m:[mabout: Report a bug in [1;31mBioLogos[m (semiring math, PyO3 FFI, PKG25S4 ingestion, or MCP gateway)
+[35m.github/ISSUE_TEMPLATE/feature_request.md[m[36m:[mHow it fits into `crates/logos_semiring`, `src/`, or `[1;31mbiologos[m/`.
+[35m.github/workflows/ci.yml[m[36m:[mname: [1;31mBioLogos[m CI
+[35mCITATION.cff[m[36m:[mtitle: "[1;31mBioLogos[m: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine"
+[35mCITATION.cff[m[36m:[mmessage: "If you use [1;31mBioLogos[m in your research, please cite this repository and its foundational works."
+[35mCITATION.cff[m[36m:[mrepository-code: "https://github.com/ADOREMOS003/[1;31mBioLogos[m"
+[35mCONTRIBUTING.md[m[36m:[m# Contributing to `[1;31mBioLogos[m`
+[35mLICENSE[m[36m:[mCopyright (c) 2026 [1;31mBioLogos[m Authors
+[35mLICENSE_INFO.md[m[36m:[mModeled after `snap-stanford/Biomni`'s `license_info.md`, this table documents the license boundaries of every core module, upstream mathematical kernel, and external biomedical data source integrated into `[1;31mBioLogos[m`.
+[35mLICENSE_INFO.md[m[36m:[m| `[1;31mbiologos[m/` (`logoskg_prov/` alias) | **MIT** | Ergonomic public Python SDK & CLI entrypoint |
+[35mMakefile[m[36m:[mhelp: ## Show available [1;31mBioLogos[m targets (modeled on mims-harvard/PROTON)
+[35mMakefile[m[36m:[m	$(VENV_PY) -c "import [1;31mbiologos[m; print('[1;31mbiologos[m', [1;31mbiologos[m.__version__, 'OK')"
+[35mMakefile[m[36m:[m	$(VENV_PY) -m [1;31mbiologos[m.cli benchmark --track all
+[35mREADME.md[m[36m:[m# [1;31mBioLogos[m
+[35mREADME.md[m[36m:[m**`[1;31mBioLogos[m`** solves both problems: its Rust sparse-matrix engine ([`LogosKG`](https://github.com/LARK-NLP-Lab/LogosKG) CSR layout + [`ProvSQL`](https://github.com/PierreSenellart/provsql)/[`PERAG`](https://github.com/ZubariaForthAcc/PERAGv1) How-provenance algebra) tracks **supporting (`P+`)** and **opposing (`P-`)** source papers across multi-hop pathways without letting them cancel out, tags every path with its biological context (species, cell type, clinical trial tier), and pulls live NIH updates on demand.
+[35mREADME.md[m[36m:[m### How a Query Flows Through `[1;31mBioLogos[m`
+[35mREADME.md[m[36m:[m1. **Local Dataset Import, SSD Speed:** Import raw `PKG25S4` TSVs or pre-built partitions directly from disk (`[1;31mBioLogos[mEngine.from_local(...)`)—with optional Hugging Face Hub sync—staging only active slices into a SHA-256-verified local SSD cache.
+[35mREADME.md[m[36m:[m3. **Live NIH Updates Only When Needed:** If a query hits a gap, outdated papers, or an unresolved preclinical tie, `[1;31mBioLogos[m` queries **PubTator 3.0**, **LitVar 2.0**, **PubMed**, and **ClinicalTrials.gov v2**, validates the new facts, and saves them to an append-only log so repeat queries finish in **`< 0.15 ms` with zero network calls**.
+[35mREADME.md[m[36m:[m4. **4-Way Scientific Conflict Separation (`0.0%` Order Bias):** Rather than guessing a noisy consensus, `[1;31mBioLogos[m` separates context differences (**Apparent Conflict**, e.g., works in mice vs. fails in human cells) from genuine head-to-head disagreements (**Substantive Conflict**, weighing Phase II/III trials over preprints while preserving opposing PMIDs under `limitations`).
+[35mREADME.md[m[36m:[mgit clone https://github.com/ADOREMOS003/[1;31mBioLogos[m.git
+[35mREADME.md[m[36m:[mcd [1;31mBioLogos[m
+[35mREADME.md[m[36m:[mgit clone https://github.com/ADOREMOS003/[1;31mBioLogos[m.git
+[35mREADME.md[m[36m:[mcd [1;31mBioLogos[m
+[35mREADME.md[m[36m:[m*(Optional)* Copy `.env.example` to `.env` to configure `NCBI_API_KEY` (raises live NCBI rate limit from `3 req/s` to `10 req/s`), `HF_TOKEN`, and `[1;31mBIOLOGOS[m_HF_REPO`.
+[35mREADME.md[m[36m:[mfrom [1;31mbiologos[m import [1;31mBioLogos[mEngine
+[35mREADME.md[m[36m:[mengine = [1;31mBioLogos[mEngine.from_local("data/sample_pkg25s4", num_partitions=4)
+[35mREADME.md[m[36m:[mmake jupyterlab  # Open notebooks/01_[1;31mbiologos[m_walkthrough.ipynb
+[35mREADME.md[m[36m:[m## Turnkey CLI (`[1;31mbiologos[m`)
+[35mREADME.md[m[36m:[m[1;31mbiologos[m ingest --raw-dir data/raw_pkg25s4 --out-dir data/partitions/pkg25s4 --partitions 64
+[35mREADME.md[m[36m:[m[1;31mbiologos[m query --local-dir data/partitions/pkg25s4 --seed rs113488022 --target NCT06123456 --hops 3 --cutoff 202508 --beam-width 2000 --read-through
+[35mREADME.md[m[36m:[m[1;31mbiologos[m mcp-serve --local-dir data/partitions/pkg25s4 --transport stdio
+[35mREADME.md[m[36m:[m[1;31mBioLogos[m/
+[35mREADME.md[m[36m:[m├── [1;31mbiologos[m/                     # Main Python package and CLI
+[35mREADME.md[m[36m:[m| **Match with LogosKG** | [tests/test_logos_parity.py](https://github.com/ADOREMOS003/[1;31mBioLogos[m/blob/main/tests/test_logos_parity.py) | 100% agreement with reference backends (`Jaccard = 1.00`) |
+[35mREADME.md[m[36m:[m| **Evidence Math Consistency** | [crates/logos_semiring/src/lib.rs](https://github.com/ADOREMOS003/[1;31mBioLogos[m/blob/main/crates/logos_semiring/src/lib.rs), [tests/test_semiring_laws.py](https://github.com/ADOREMOS003/[1;31mBioLogos[m/blob/main/tests/test_semiring_laws.py) | Exact match across all 4 evaluation rules (error `< 1e-12`) |
+[35mREADME.md[m[36m:[m| **Order Independence** | [benchmarks/track_a_conflict_pack.py](https://github.com/ADOREMOS003/[1;31mBioLogos[m/blob/main/benchmarks/track_a_conflict_pack.py) | 0% result changes across 50 shuffled runs (0/196), `Macro-F1 = 1.00` |
+[35mREADME.md[m[36m:[m| **Repeat Query Speed** | [benchmarks/track_b_open_world.py](https://github.com/ADOREMOS003/[1;31mBioLogos[m/blob/main/benchmarks/track_b_open_world.py) | Under 0.15 ms for cached 3-hop queries, 0 network calls |
+[35mREADME.md[m[36m:[m- **Core Code** (`crates/logos_semiring/`, `[1;31mbiologos[m/`, `src/conflict_eval/`, `src/engine/`, `src/storage/`, `src/pkg_loader/`, `src/mcp_gateway/`): Open-sourced under the [MIT License](https://github.com/ADOREMOS003/[1;31mBioLogos[m/blob/main/LICENSE).
+[35mREADME.md[m[36m:[m- See [LICENSE_INFO.md](https://github.com/ADOREMOS003/[1;31mBioLogos[m/blob/main/LICENSE_INFO.md) for the full module and dataset license breakdown.
+[35mREADME.md[m[36m:[mIf you use [1;31mBioLogos[m in your research, please cite it using GitHub's **Cite this repository** button ([CITATION.cff](https://github.com/ADOREMOS003/[1;31mBioLogos[m/blob/main/CITATION.cff)):
+[35mREADME.md[m[36m:[m@software{adoremos_[1;31mbiologos[m_2026,
+[35mREADME.md[m[36m:[m  title   = {[1;31mBioLogos[m: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine},
+[35mREADME.md[m[36m:[m  url     = {https://github.com/ADOREMOS003/[1;31mBioLogos[m},
+[35mdata/README.md[m[36m:[m- `data/partitions/` *(contents gitignored)*: Default local destination for degree-balanced `ColumnarProvGraph` CSR + Arrow shards, ready for immediate local queries via `[1;31mBioLogos[mEngine.from_local(...)` or `[1;31mbiologos[m query --local-dir ...` (or optional Hugging Face Hub sync).
+[35mdata/README.md[m[36m:[mfrom [1;31mbiologos[m import [1;31mBioLogos[mEngine
+[35mdata/README.md[m[36m:[mengine = [1;31mBioLogos[mEngine.from_local("data/sample_pkg25s4")
+[35mdata/README.md[m[36m:[m[1;31mbiologos[m ingest --raw-dir data/sample_pkg25s4 --out-dir data/partitions/sample --partitions 4
+[35mdata/README.md[m[36m:[m[1;31mbiologos[m query --local-dir data/partitions/sample --seed rs113488022 --target Dabrafenib --hops 2
+[35mlogoskg_prov/__init__.py[m[36m:[m"""Backward-compatible alias package re-exporting `[1;31mbiologos[m`."""
+[35mlogoskg_prov/__init__.py[m[36m:[mfrom [1;31mbiologos[m import *  # noqa: F401, F403
+[35mlogoskg_prov/__init__.py[m[36m:[mfrom [1;31mbiologos[m import __all__, __version__  # noqa: F401
+[35mnotebooks/01_veribiokg_walkthrough.ipynb[m[36m:[m    "## [1;31mBioLogos[m 101"
+[35mnotebooks/01_veribiokg_walkthrough.ipynb[m[36m:[m    "Welcome to [1;31mBioLogos[m! Here is a simple tutorial on the basics of the `[1;31mbiologos[m` package.\n",
+[35mnotebooks/01_veribiokg_walkthrough.ipynb[m[36m:[m    "After installing the environment, you can import and initialize `[1;31mBioLogos[mEngine` locally in one line—either directly from the included PubMed dataset (`data/sample_pkg25s4`) or from any pre-built local partition folder on disk:"
+[35mnotebooks/01_veribiokg_walkthrough.ipynb[m[36m:[m      "[1;31mBioLogos[m Configuration\n",
+[35mnotebooks/01_veribiokg_walkthrough.ipynb[m[36m:[m    "from [1;31mbiologos[m import [1;31mBioLogos[mEngine\n",
+[35mnotebooks/01_veribiokg_walkthrough.ipynb[m[36m:[m    "engine = [1;31mBioLogos[mEngine.from_local(sample_path, num_partitions=4)\n",
+[35mnotebooks/01_veribiokg_walkthrough.ipynb[m[36m:[m    "print(\"[1;31mBioLogos[m Configuration\")\n",
+[35mnotebooks/01_veribiokg_walkthrough.ipynb[m[36m:[m    "Biomedical papers often appear to disagree. Instead of averaging conflicting studies together, [1;31mBioLogos[m separates **context differences** (for example, a treatment that works in mouse models vs. human cells) from **true head-to-head disagreements** inside the same biological setting:"
+[35mpyproject.toml[m[36m:[mname = "[1;31mbiologos[m"
+[35mpyproject.toml[m[36m:[mdescription = "[1;31mBioLogos[m: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine"
+[35mpyproject.toml[m[36m:[m[1;31mbiologos[m = "[1;31mbiologos[m.cli:main"
+[35mpyproject.toml[m[36m:[mlogoskg-prov = "[1;31mbiologos[m.cli:main"
+[35mpyproject.toml[m[36m:[mpython-packages = ["[1;31mbiologos[m", "logoskg_prov", "src", "benchmarks"]
+[35mscripts/dev.ps1[m[36m:[m    Windows PowerShell development task runner for [1;31mBioLogos[m (equivalent to Makefile).
+[35mscripts/dev.ps1[m[36m:[m        Write-Host "[1;31mBioLogos[m Windows Task Runner" -ForegroundColor Cyan
+[35mscripts/dev.ps1[m[36m:[m        & $VenvPy -c "import [1;31mbiologos[m; print('[1;31mbiologos[m', [1;31mbiologos[m.__version__, 'OK')"
+[35mscripts/dev.ps1[m[36m:[m            & $VenvPy -m [1;31mbiologos[m.cli benchmark --track all
+[35mscripts/setup.sh[m[36m:[m# [1;31mBioLogos[m Unix / macOS / Colab Bootstrap Script (modeled on snap-stanford/Biomni)
+[35msrc/cli.py[m[36m:[mTurnkey Command-Line Interface (`[1;31mbiologos[m`).
+[35msrc/cli.py[m[36m:[m  - `[1;31mbiologos[m ingest`:    Out-of-core streaming `PKG25S4` Table C TSV -> CSR/Arrow shards + Hugging Face Hub sync
+[35msrc/cli.py[m[36m:[m  - `[1;31mbiologos[m query`:     Execute k-hop signed How-provenance queries + 4-state conflict separation
+[35msrc/cli.py[m[36m:[m  - `[1;31mbiologos[m benchmark`: Run Track A (closed-pack + 50x permutations) and/or Track B (open-world)
+[35msrc/cli.py[m[36m:[m  - `[1;31mbiologos[m mcp-serve`: Launch the FastMCP biomedical gateway server
+[35msrc/cli.py[m[36m:[m        or os.environ.get("[1;31mBIOLOGOS[m_STORE_DIR", "").strip()
+[35msrc/cli.py[m[36m:[m        or os.environ.get("[1;31mBIOLOGOS[m_HF_REPO", "").strip()
+[35msrc/cli.py[m[36m:[m        prog="[1;31mbiologos[m",
+[35msrc/cli.py[m[36m:[m        description="[1;31mBioLogos[m: Signed How-Provenance Semiring Biomedical Knowledge Graph CLI",
+[35msrc/cli.py[m[36m:[m    p_ing.add_argument("--hf-repo", default=None, help="Hugging Face Dataset repo ID, e.g. ADOREMOS003/[1;31mBioLogos[m-PKG25S4")
+[35msrc/cli.py[m[36m:[m    p_qry.add_argument("--hf-repo", default=None, help="Optional Hugging Face Dataset repo ID, e.g. ADOREMOS003/[1;31mBioLogos[m-PKG25S4")
+[35msrc/cli.py[m[36m:[m    p_mcp.add_argument("--hf-repo", default=None, help="Optional Hugging Face Dataset repo ID, e.g. ADOREMOS003/[1;31mBioLogos[m-PKG25S4")
+[35msrc/engine/__init__.py[m[36m:[m    [1;31mBioLogos[mEngine,
+[35msrc/engine/__init__.py[m[36m:[m    "[1;31mBioLogos[mEngine",
+[35msrc/engine/read_through.py[m[36m:[m    Scale-Ready `[1;31mBioLogos[m` query engine combining:
+[35msrc/engine/read_through.py[m[36m:[m        """Open a `[1;31mBioLogos[mEngine` backed by a Hugging Face Hub Dataset or local store mirror."""
+[35msrc/engine/read_through.py[m[36m:[m        Import and open a local `[1;31mBioLogos[mEngine` from disk with zero cloud dependencies.
+[35msrc/engine/read_through.py[m[36m:[m                    "No local [1;31mBioLogos[m partition directory or Table C TSV dataset found."
+[35msrc/engine/read_through.py[m[36m:[m            f"No [1;31mBioLogos[m manifest.json or Table C .tsv files found in local path: {local_path}"
+[35msrc/engine/read_through.py[m[36m:[m[1;31mBioLogos[mEngine = LogosKGProvEngine
+[35msrc/mcp_gateway/clients.py[m[36m:[m            headers={"User-Agent": "[1;31mBioLogos[m/0.1 (Academic Biomedical Provenance Research)"},
+[35msrc/mcp_gateway/server.py[m[36m:[m    mcp = FastMCP("[1;31mBioLogos[m-Biomedical-Gateway")
+[35msrc/storage/hf_sync.py[m[36m:[m3. Safe Local NVMe LRU Cache (`~/.cache/[1;31mbiologos[m/`):
+[35msrc/storage/hf_sync.py[m[36m:[m    """Local dataset store or flat partition build directory (`[1;31mBIOLOGOS[m_STORE_DIR` / `--local-dir`)."""
+[35msrc/storage/hf_sync.py[m[36m:[m        repo_id: str = "ADOREMOS003/[1;31mBioLogos[m-PKG25S4",
+[35msrc/storage/hf_sync.py[m[36m:[m            "User-Agent": "[1;31mBioLogos[m/0.1 (HuggingFace Dataset Tiered Storage)"
+[35msrc/storage/hf_sync.py[m[36m:[m                commit_message=f"[1;31mBioLogos[m atomic upload: {clean_dest}",
+[35msrc/storage/hf_sync.py[m[36m:[m                    "value": {"summary": f"[1;31mBioLogos[m atomic upload: {clean_dest}"},
+[35msrc/storage/hf_sync.py[m[36m:[m      2. Local dataset mirror or flat partition folder (`local_store_dir` or `[1;31mBIOLOGOS[m_STORE_DIR`)
+[35msrc/storage/hf_sync.py[m[36m:[m      4. `HuggingFaceHubBackend` (`hf_repo_id` or `[1;31mBIOLOGOS[m_HF_REPO`)
+[35msrc/storage/hf_sync.py[m[36m:[m      6. Default `HuggingFaceHubBackend("ADOREMOS003/[1;31mBioLogos[m-PKG25S4")`
+[35msrc/storage/hf_sync.py[m[36m:[m    env_store = os.environ.get("[1;31mBIOLOGOS[m_STORE_DIR", "").strip()
+[35msrc/storage/hf_sync.py[m[36m:[m    env_repo = os.environ.get("[1;31mBIOLOGOS[m_HF_REPO", "").strip()
+[35msrc/storage/hf_sync.py[m[36m:[m    return HuggingFaceHubBackend(repo_id="ADOREMOS003/[1;31mBioLogos[m-PKG25S4", token=token)
+[35msrc/storage/hf_sync.py[m[36m:[m    local NVMe LRU partition cache (`~/.cache/[1;31mbiologos[m/`) and async Parquet WAL flushing.
+[35msrc/storage/hf_sync.py[m[36m:[m        default_cache = Path.home() / ".cache" / "[1;31mbiologos[m" / root_slug
+[35msrc/storage/hf_sync.py[m[36m:[m            max_workers=max_wal_workers, thread_name_prefix="[1;31mbiologos[m-wal"
+[35msrc/storage/hf_sync.py[m[36m:[m        into `~/.cache/[1;31mbiologos[m/g_base_partitions/part_{id}/` with strict SHA-256 verification
+[35mtests/test_hf_nvme_wal.py[m[36m:[m    local_store = LocalStoreBackend(tmp_path / "[1;31mBioLogos[m_Hub_Mirror")
+[35mtests/test_hf_nvme_wal.py[m[36m:[m            nvme_cache_dir=tmp_path / "[1;31mBioLogos[m_Hub_Mirror" / "nested_cache",
+[35mtests/test_hf_nvme_wal.py[m[36m:[m        if "/api/datasets/ADOREMOS003/[1;31mBioLogos[m-PKG25S4/commit/main" in url:
+[35mtests/test_hf_nvme_wal.py[m[36m:[m        if "/api/datasets/ADOREMOS003/[1;31mBioLogos[m-PKG25S4/tree/main/" in url:
+[35mtests/test_hf_nvme_wal.py[m[36m:[m        if "/datasets/ADOREMOS003/[1;31mBioLogos[m-PKG25S4/resolve/main/" in url:
+[35mtests/test_hf_nvme_wal.py[m[36m:[m        repo_id="ADOREMOS003/[1;31mBioLogos[m-PKG25S4",
+[35mtests/test_repo_layout_and_sdk.py[m[36m:[mVerification Proof 6: GitHub Repository Structure, Ergonomic Public SDK (`[1;31mbiologos[m`),
+[35mtests/test_repo_layout_and_sdk.py[m[36m:[mimport [1;31mbiologos[m
+[35mtests/test_repo_layout_and_sdk.py[m[36m:[mfrom [1;31mbiologos[m import [1;31mBioLogos[mEngine, ConflictState
+[35mtests/test_repo_layout_and_sdk.py[m[36m:[m    assert [1;31mbiologos[m.__version__ == "0.1.0"
+[35mtests/test_repo_layout_and_sdk.py[m[36m:[m    assert [1;31mbiologos[m.[1;31mBioLogos[mEngine is logoskg_prov.LogosKGProvEngine
+[35mtests/test_repo_layout_and_sdk.py[m[36m:[m    engine = [1;31mBioLogos[mEngine.from_tsv_dir(sample_dir, num_partitions=4)
+[35mtests/test_repo_layout_and_sdk.py[m[36m:[m    engine = [1;31mBioLogos[mEngine.from_local()
+[35mtests/test_repo_layout_and_sdk.py[m[36m:[m    for sub in ("README.md", "data/README.md", ".env.example", "notebooks/01_[1;31mbiologos[m_walkthrough.ipynb"):
+[35mtests/test_repo_layout_and_sdk.py[m[36m:[m    for py_dir in ("src", "[1;31mbiologos[m", "tutorials", "benchmarks"):
+[35mtests/test_repo_layout_and_sdk.py[m[36m:[m    nb_path = REPO_ROOT / "notebooks" / "01_[1;31mbiologos[m_walkthrough.ipynb"
+[35mtutorials/examples/01_quickstart_provenance.py[m[36m:[mDemonstrates the ergonomic `[1;31mbiologos[m` SDK on the committed `data/sample_pkg25s4/` dataset:
+[35mtutorials/examples/01_quickstart_provenance.py[m[36m:[m  1. Import local Table C TSVs or pre-built shards via `[1;31mBioLogos[mEngine.from_local` (or `from_tsv_dir`).
+[35mtutorials/examples/01_quickstart_provenance.py[m[36m:[mfrom [1;31mbiologos[m import [1;31mBioLogos[mEngine, HowPolynomial
+[35mtutorials/examples/01_quickstart_provenance.py[m[36m:[m    engine = [1;31mBioLogos[mEngine.from_local(sample_dir, num_partitions=4)
+[35mtutorials/examples/02_conflict_and_temporal_audit.py[m[36m:[mShows how [1;31mBioLogos[m filters by date and handles disagreements between studies:
+[35mtutorials/examples/02_conflict_and_temporal_audit.py[m[36m:[mfrom [1;31mbiologos[m import [1;31mBioLogos[mEngine, ConflictState
+[35mtutorials/examples/02_conflict_and_temporal_audit.py[m[36m:[m    engine = [1;31mBioLogos[mEngine.from_tsv_dir(sample_dir, num_partitions=4)
+[35mtutorials/examples/expose_mcp_server/mcp_config.example.json[m[36m:[m    "[1;31mbiologos[m": {
+[35mtutorials/examples/expose_mcp_server/mcp_config.example.json[m[36m:[m      "command": "[1;31mbiologos[m",
+[35mtutorials/examples/expose_mcp_server/mcp_config.example.json[m[36m:[m        "[1;31mBIOLOGOS[m_HF_REPO": "ADOREMOS003/[1;31mBioLogos[m-PKG25S4"
+[35mtutorials/examples/expose_mcp_server/run_mcp_server.py[m[36m:[mExpose [1;31mBioLogos[m as a FastMCP Biomedical Tool Server (`tutorials/examples/expose_mcp_server/run_mcp_server.py`).
+[35mtutorials/examples/expose_mcp_server/run_mcp_server.py[m[36m:[mfrom [1;31mbiologos[m import (
+[35mtutorials/examples/expose_mcp_server/run_mcp_server.py[m[36m:[m    [1;31mBioLogos[mEngine,
+[35mtutorials/examples/expose_mcp_server/run_mcp_server.py[m[36m:[m        description="Launch the [1;31mBioLogos[m FastMCP Biomedical Gateway Server"
+[35mtutorials/examples/expose_mcp_server/run_mcp_server.py[m[36m:[m        help="Optional Hugging Face Dataset repo ID (e.g. ADOREMOS003/[1;31mBioLogos[m-PKG25S4).",
+[35mtutorials/examples/expose_mcp_server/run_mcp_server.py[m[36m:[m    engine: Optional[[1;31mBioLogos[mEngine] = None
+[35mtutorials/examples/expose_mcp_server/run_mcp_server.py[m[36m:[m        engine = [1;31mBioLogos[mEngine.from_local(args.local_dir, api_client=api_client)
+[35mtutorials/examples/expose_mcp_server/run_mcp_server.py[m[36m:[m        engine = [1;31mBioLogos[mEngine.from_hub(repo_id=args.hf_repo, store_dir=args.store_dir)
+[35mtutorials/examples/expose_mcp_server/run_mcp_server.py[m[36m:[m            engine = [1;31mBioLogos[mEngine.from_local(api_client=api_client)
+[35mveribiokg/__init__.py[m[36m:[m[1;31mBioLogos[m: Biomedical Knowledge Graph Engine with Paper-Level Evidence Tracking.
+[35mveribiokg/__init__.py[m[36m:[mPublic Python SDK (`[1;31mbiologos[m`) exposing:
+[35mveribiokg/__init__.py[m[36m:[m  - Engine & Read-Through Overlay (`[1;31mBioLogos[mEngine`, `LogosKGProvEngine`, `QueryProvenanceResult`, `FrontierMissReason`)
+[35mveribiokg/__init__.py[m[36m:[m    [1;31mBioLogos[mEngine,
+[35mveribiokg/__init__.py[m[36m:[m    "[1;31mBioLogos[mEngine",

@@ -66,7 +66,7 @@ class QueryProvenanceResult:
 
 class LogosKGProvEngine:
     """
-    Scale-Ready `BioLogos` query engine combining:
+    Scale-Ready `VeriBioKG` query engine combining:
       - `TieredHubStorageManager` SHA-256 NVMe LRU partition & sidecar staging
       - Compiled Rust `logos_semiring.ColumnarProvGraph` shards (zero-copy buffer ingestion,
         compressed `local_heads` CSR, bitpacked `u64` `m_valid`, lazy edge materialization)
@@ -717,7 +717,7 @@ class LogosKGProvEngine:
         default_beam_width: Optional[int] = None,
         read_through: bool = False,
     ) -> "LogosKGProvEngine":
-        """Open a `BioLogosEngine` backed by a Hugging Face Hub Dataset or local store mirror."""
+        """Open a `VeriBioKGEngine` backed by a Hugging Face Hub Dataset or local store mirror."""
         if store_dir is not None:
             backend = LocalStoreBackend(Path(store_dir))
         elif repo_id is not None:
@@ -754,7 +754,7 @@ class LogosKGProvEngine:
         api_client: Optional[BiomedicalAPIClient] = None,
     ) -> "LogosKGProvEngine":
         """
-        Import and open a local `BioLogosEngine` from disk with zero cloud dependencies.
+        Import and open a local `VeriBioKGEngine` from disk with zero cloud dependencies.
 
         Automatically detects:
           - Pre-built partition directories (`<path>/manifest.json`)
@@ -789,7 +789,7 @@ class LogosKGProvEngine:
                         break
             if resolved_path is None:
                 raise FileNotFoundError(
-                    "No local BioLogos partition directory or Table C TSV dataset found."
+                    "No local VeriBioKG partition directory or Table C TSV dataset found."
                 )
             local_path = resolved_path
         else:
@@ -829,7 +829,7 @@ class LogosKGProvEngine:
             return engine
 
         raise FileNotFoundError(
-            f"No BioLogos manifest.json or Table C .tsv files found in local path: {local_path}"
+            f"No VeriBioKG manifest.json or Table C .tsv files found in local path: {local_path}"
         )
 
     def close(self) -> None:
@@ -843,4 +843,4 @@ class LogosKGProvEngine:
             self._owned_temp_dir = None
 
 
-BioLogosEngine = LogosKGProvEngine
+VeriBioKGEngine = LogosKGProvEngine

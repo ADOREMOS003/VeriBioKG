@@ -1,5 +1,5 @@
 """
-Expose BioLogos as a FastMCP Biomedical Tool Server (`tutorials/examples/expose_mcp_server/run_mcp_server.py`).
+Expose VeriBioKG as a FastMCP Biomedical Tool Server (`tutorials/examples/expose_mcp_server/run_mcp_server.py`).
 
 Modeled after `snap-stanford/Biomni`'s `tutorials/examples/expose_biomni_server/run_mcp_server.py`.
 Usage:
@@ -12,8 +12,8 @@ from __future__ import annotations
 import argparse
 from typing import Optional
 
-from biologos import (
-    BioLogosEngine,
+from veribiokg import (
+    VeriBioKGEngine,
     BiomedicalAPIClient,
     create_biomedical_mcp_server,
 )
@@ -21,7 +21,7 @@ from biologos import (
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Launch the BioLogos FastMCP Biomedical Gateway Server"
+        description="Launch the VeriBioKG FastMCP Biomedical Gateway Server"
     )
     parser.add_argument(
         "--local-dir",
@@ -31,7 +31,7 @@ def main() -> None:
     parser.add_argument(
         "--hf-repo",
         default=None,
-        help="Optional Hugging Face Dataset repo ID (e.g. ADOREMOS003/BioLogos-PKG25S4).",
+        help="Optional Hugging Face Dataset repo ID (e.g. ADOREMOS003/VeriBioKG-PKG25S4).",
     )
     parser.add_argument(
         "--store-dir",
@@ -47,15 +47,15 @@ def main() -> None:
     args = parser.parse_args()
 
     api_client = BiomedicalAPIClient()
-    engine: Optional[BioLogosEngine] = None
+    engine: Optional[VeriBioKGEngine] = None
     if args.local_dir:
-        engine = BioLogosEngine.from_local(args.local_dir, api_client=api_client)
+        engine = VeriBioKGEngine.from_local(args.local_dir, api_client=api_client)
     elif args.hf_repo or args.store_dir:
-        engine = BioLogosEngine.from_hub(repo_id=args.hf_repo, store_dir=args.store_dir)
+        engine = VeriBioKGEngine.from_hub(repo_id=args.hf_repo, store_dir=args.store_dir)
         engine.api_client = api_client
     else:
         try:
-            engine = BioLogosEngine.from_local(api_client=api_client)
+            engine = VeriBioKGEngine.from_local(api_client=api_client)
         except FileNotFoundError:
             engine = None
 

@@ -33,11 +33,11 @@ def _sample_records() -> List[PKGTripleRecord]:
 
 
 def test_never_mmap_directly_over_local_store_folder(tmp_path: Path) -> None:
-    local_store = LocalStoreBackend(tmp_path / "BioLogos_Hub_Mirror")
+    local_store = LocalStoreBackend(tmp_path / "VeriBioKG_Hub_Mirror")
     with pytest.raises(UnsafeMmapPathError):
         TieredHubStorageManager(
             backend=local_store,
-            nvme_cache_dir=tmp_path / "BioLogos_Hub_Mirror" / "nested_cache",
+            nvme_cache_dir=tmp_path / "VeriBioKG_Hub_Mirror" / "nested_cache",
         )
 
 
@@ -127,7 +127,7 @@ def test_huggingface_hub_backend_http_upload_list_and_download(tmp_path: Path) -
         assert request.headers.get("Authorization") == "Bearer hf_test_token"
         url = str(request.url)
 
-        if "/api/datasets/ADOREMOS003/BioLogos-PKG25S4/commit/main" in url:
+        if "/api/datasets/ADOREMOS003/VeriBioKG-PKG25S4/commit/main" in url:
             lines = request.content.decode("utf-8").splitlines()
             for line in lines:
                 rec = json.loads(line)
@@ -136,7 +136,7 @@ def test_huggingface_hub_backend_http_upload_list_and_download(tmp_path: Path) -
                     remote_files[val["path"]] = base64.b64decode(val["content"])
             return httpx.Response(200, json={"commitOid": "abc123"})
 
-        if "/api/datasets/ADOREMOS003/BioLogos-PKG25S4/tree/main/" in url:
+        if "/api/datasets/ADOREMOS003/VeriBioKG-PKG25S4/tree/main/" in url:
             rel_dir = url.split("/tree/main/", 1)[1].strip("/")
             prefix = f"{rel_dir}/"
             items = [
@@ -146,7 +146,7 @@ def test_huggingface_hub_backend_http_upload_list_and_download(tmp_path: Path) -
             ]
             return httpx.Response(200, json=items)
 
-        if "/datasets/ADOREMOS003/BioLogos-PKG25S4/resolve/main/" in url:
+        if "/datasets/ADOREMOS003/VeriBioKG-PKG25S4/resolve/main/" in url:
             rel_path = url.split("/resolve/main/", 1)[1]
             if rel_path not in remote_files:
                 return httpx.Response(404)
@@ -157,7 +157,7 @@ def test_huggingface_hub_backend_http_upload_list_and_download(tmp_path: Path) -
         return httpx.Response(404)
 
     backend = HuggingFaceHubBackend(
-        repo_id="ADOREMOS003/BioLogos-PKG25S4",
+        repo_id="ADOREMOS003/VeriBioKG-PKG25S4",
         token="hf_test_token",
         transport=httpx.MockTransport(handler),
     )

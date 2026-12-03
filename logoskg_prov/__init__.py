@@ -1,4 +1,4 @@
-"""Backward-compatible alias package re-exporting `biologos`."""
+"""Backward-compatible alias package re-exporting `veribiokg`."""
 
-from biologos import *  # noqa: F401, F403
-from biologos import __all__, __version__  # noqa: F401
+from veribiokg import *  # noqa: F401, F403
+from veribiokg import __all__, __version__  # noqa: F401

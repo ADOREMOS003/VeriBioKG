@@ -1,13 +1,13 @@
 """Read-Through Partitioned Semiring Engine & Frontier-Miss Detector."""
 from .read_through import (
-    BioLogosEngine,
+    VeriBioKGEngine,
     FrontierMissReason,
     LogosKGProvEngine,
     QueryProvenanceResult,
 )
 
 __all__ = [
-    "BioLogosEngine",
+    "VeriBioKGEngine",
     "FrontierMissReason",
     "LogosKGProvEngine",
     "QueryProvenanceResult",

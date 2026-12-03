@@ -12,7 +12,7 @@ Implements:
    - `g_base_partitions/`   (Columnar + LogosKGLarge-compatible CSR shards + Arrow sidecars + manifest.json)
    - `g_delta_wal/`         (append-only `delta_seg_{timestamp}_{uuid}.parquet` WAL segments)
    - `passage_store/`       (auxiliary abstract/trial store keyed by `pmid` / `nct_id`)
-3. Safe Local NVMe LRU Cache (`~/.cache/biologos/`):
+3. Safe Local NVMe LRU Cache (`~/.cache/veribiokg/`):
    - NEVER `mmap`s directly over a live synced repository directory.
    - Verifies SHA-256 checksums against `manifest.json` before `mmap` loading CSR arrays.
    - Supports global compact sidecars (`entities.parquet`, `relations.parquet`, `partition_map.npy`)
@@ -165,7 +165,7 @@ class _FilesystemHubBackend(StorageBackend):
 
 
 class LocalStoreBackend(_FilesystemHubBackend):
-    """Local dataset store or flat partition build directory (`BIOLOGOS_STORE_DIR` / `--local-dir`)."""
+    """Local dataset store or flat partition build directory (`VERIBIOKG_STORE_DIR` / `--local-dir`)."""
 
 
 class MockHubBackend(_FilesystemHubBackend):
@@ -185,7 +185,7 @@ class HuggingFaceHubBackend(StorageBackend):
 
     def __init__(
         self,
-        repo_id: str = "ADOREMOS003/BioLogos-PKG25S4",
+        repo_id: str = "ADOREMOS003/VeriBioKG-PKG25S4",
         revision: str = "main",
         token: Optional[str] = None,
         hf_api: Optional[Any] = None,
@@ -209,7 +209,7 @@ class HuggingFaceHubBackend(StorageBackend):
                 self._hf_api = None
 
         headers: Dict[str, str] = {
-            "User-Agent": "BioLogos/0.1 (HuggingFace Dataset Tiered Storage)"
+            "User-Agent": "VeriBioKG/0.1 (HuggingFace Dataset Tiered Storage)"
         }
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"
@@ -322,7 +322,7 @@ class HuggingFaceHubBackend(StorageBackend):
                 repo_id=self.repo_id,
                 revision=self.revision,
                 repo_type="dataset",
-                commit_message=f"BioLogos atomic upload: {clean_dest}",
+                commit_message=f"VeriBioKG atomic upload: {clean_dest}",
             )
             return
 
@@ -331,7 +331,7 @@ class HuggingFaceHubBackend(StorageBackend):
             json.dumps(
                 {
                     "key": "header",
-                    "value": {"summary": f"BioLogos atomic upload: {clean_dest}"},
+                    "value": {"summary": f"VeriBioKG atomic upload: {clean_dest}"},
                 }
             ),
             json.dumps(
@@ -406,16 +406,16 @@ def auto_detect_hub_backend(
     """
     Resolve storage backend in priority order (local-first):
       1. Explicit `StorageBackend` instance
-      2. Local dataset mirror or flat partition folder (`local_store_dir` or `BIOLOGOS_STORE_DIR`)
+      2. Local dataset mirror or flat partition folder (`local_store_dir` or `VERIBIOKG_STORE_DIR`)
       3. Built local partitions in `./data/partitions/pkg25s4` if present
-      4. `HuggingFaceHubBackend` (`hf_repo_id` or `BIOLOGOS_HF_REPO`)
+      4. `HuggingFaceHubBackend` (`hf_repo_id` or `VERIBIOKG_HF_REPO`)
       5. `MockHubBackend` if `fallback_mock_dir` is provided
-      6. Default `HuggingFaceHubBackend("ADOREMOS003/BioLogos-PKG25S4")`
+      6. Default `HuggingFaceHubBackend("ADOREMOS003/VeriBioKG-PKG25S4")`
     """
     if explicit_backend is not None:
         return explicit_backend
 
-    env_store = os.environ.get("BIOLOGOS_STORE_DIR", "").strip()
+    env_store = os.environ.get("VERIBIOKG_STORE_DIR", "").strip()
     store_path = local_store_dir or (Path(env_store) if env_store else None)
     if store_path is not None:
         return LocalStoreBackend(store_path)
@@ -426,7 +426,7 @@ def auto_detect_hub_backend(
     ).is_file():
         return LocalStoreBackend(default_local_parts)
 
-    env_repo = os.environ.get("BIOLOGOS_HF_REPO", "").strip()
+    env_repo = os.environ.get("VERIBIOKG_HF_REPO", "").strip()
     repo_val = hf_repo_id or (env_repo if env_repo else None)
     if repo_val is not None:
         return HuggingFaceHubBackend(repo_id=repo_val, token=token)
@@ -434,13 +434,13 @@ def auto_detect_hub_backend(
     if fallback_mock_dir is not None:
         return MockHubBackend(fallback_mock_dir)
 
-    return HuggingFaceHubBackend(repo_id="ADOREMOS003/BioLogos-PKG25S4", token=token)
+    return HuggingFaceHubBackend(repo_id="ADOREMOS003/VeriBioKG-PKG25S4", token=token)
 
 
 class TieredHubStorageManager:
     """
     Tiered storage manager coordinating local or Hugging Face Hub dataset stores with a safe
-    local NVMe LRU partition cache (`~/.cache/biologos/`) and async Parquet WAL flushing.
+    local NVMe LRU partition cache (`~/.cache/veribiokg/`) and async Parquet WAL flushing.
     """
 
     REQUIRED_PARTITION_FILES: Tuple[str, ...] = (
@@ -480,7 +480,7 @@ class TieredHubStorageManager:
             token=token,
         )
         root_slug = hashlib.sha256(self.backend.root_identifier.encode("utf-8")).hexdigest()[:12]
-        default_cache = Path.home() / ".cache" / "biologos" / root_slug
+        default_cache = Path.home() / ".cache" / "veribiokg" / root_slug
         self.nvme_cache_dir = Path(nvme_cache_dir or default_cache).resolve()
         self.cache_size = max(1, cache_size)
 
@@ -495,7 +495,7 @@ class TieredHubStorageManager:
         self._manifest_cache: Optional[Dict[str, Any]] = None
         self._wal_lock = threading.Lock()
         self._wal_executor = ThreadPoolExecutor(
-            max_workers=max_wal_workers, thread_name_prefix="biologos-wal"
+            max_workers=max_wal_workers, thread_name_prefix="veribiokg-wal"
         )
         self._pending_wal_futures: List[Future[str]] = []
 
@@ -600,7 +600,7 @@ class TieredHubStorageManager:
     def get_partition(self, partition_id: int) -> StagedPartition:
         """
         Retrieve `partition_id` from the in-memory NVMe LRU cache, or stage from Hugging Face Hub
-        into `~/.cache/biologos/g_base_partitions/part_{id}/` with strict SHA-256 verification
+        into `~/.cache/veribiokg/g_base_partitions/part_{id}/` with strict SHA-256 verification
         BEFORE `mmap`.
         """
         if partition_id in self._lru_partitions:

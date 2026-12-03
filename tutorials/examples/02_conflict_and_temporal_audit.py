@@ -2,7 +2,7 @@
 Tutorial 02: Date Cutoffs & Conflicting Studies
 (`tutorials/examples/02_conflict_and_temporal_audit.py`)
 
-Shows how BioLogos filters by date and handles disagreements between studies:
+Shows how VeriBioKG filters by date and handles disagreements between studies:
   1. Set a date cutoff (August 2025) to hide newer trials like NCT06123456 (September 2026).
   2. Separate results from different contexts (Mouse vs. Human) as `APPARENT_CONFLICT`.
   3. Handle direct disagreements in human heart cells as `SUBSTANTIVE_CONFLICT`,
@@ -14,14 +14,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from biologos import BioLogosEngine, ConflictState
+from veribiokg import VeriBioKGEngine, ConflictState
 
 
 def main() -> None:
     repo_root = Path(__file__).resolve().parents[2]
     sample_dir = repo_root / "data" / "sample_pkg25s4"
 
-    engine = BioLogosEngine.from_tsv_dir(sample_dir, num_partitions=4)
+    engine = VeriBioKGEngine.from_tsv_dir(sample_dir, num_partitions=4)
     try:
         # 1. Temporal freeze at T_0 = 202508
         frozen = engine.query_k_hop_provenance(

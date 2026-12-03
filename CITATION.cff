@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-title: "BioLogos: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine"
-message: "If you use BioLogos in your research, please cite this repository and its foundational works."
+title: "VeriBioKG: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine"
+message: "If you use VeriBioKG in your research, please cite this repository and its foundational works."
 type: software
 version: 0.1.0
 date-released: 2026-12-02
@@ -9,7 +9,7 @@ authors:
   - family-names: Adoremos
     given-names: I.
     alias: ADOREMOS003
-repository-code: "https://github.com/ADOREMOS003/BioLogos"
+repository-code: "https://github.com/ADOREMOS003/VeriBioKG"
 keywords:
   - biomedical-knowledge-graphs
   - how-provenance

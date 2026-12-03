@@ -6,7 +6,7 @@ VENV_PY ?= .venv/bin/python
 PYTEST ?= .venv/bin/pytest
 MATURIN ?= .venv/bin/maturin
 
-help: ## Show available BioLogos targets (modeled on mims-harvard/PROTON)
+help: ## Show available VeriBioKG targets (modeled on mims-harvard/PROTON)
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
 install: ## Provision venv via uv and compile the Rust PyO3 kernel in release mode
@@ -17,13 +17,13 @@ build: ## Rebuild the PyO3 logos_semiring Rust extension (--release)
 
 check: ## Verify Rust tests, PyO3 import, and core pytest suite
 	$(CARGO) test
-	$(VENV_PY) -c "import biologos; print('biologos', biologos.__version__, 'OK')"
+	$(VENV_PY) -c "import veribiokg; print('veribiokg', veribiokg.__version__, 'OK')"
 	$(PYTEST) -v
 
 test: check ## Alias for check
 
 benchmark: ## Run Track A (50x permutation flip audit) and Track B (open-world latency)
-	$(VENV_PY) -m biologos.cli benchmark --track all
+	$(VENV_PY) -m veribiokg.cli benchmark --track all
 
 demo: ## Run both Biomni-style runnable tutorial scripts on data/sample_pkg25s4/
 	$(VENV_PY) tutorials/examples/01_quickstart_provenance.py
