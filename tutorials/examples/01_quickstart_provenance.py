@@ -1,10 +1,10 @@
 """
-Tutorial 01: Quickstart Signed How-Provenance Queries (`tutorials/examples/01_quickstart_provenance.py`).
+Tutorial 01: Quickstart (`tutorials/examples/01_quickstart_provenance.py`)
 
-Demonstrates the ergonomic `biologos` SDK on the committed `data/sample_pkg25s4/` dataset:
-  1. Build degree-balanced CSR shards from Table C TSVs via `BioLogosEngine.from_tsv_dir`.
-  2. Run a 2-hop query (`rs113488022 -> BRAF -> Dabrafenib`) and print `(P+, P-)` monomials.
-  3. Run a 3-hop query (`rs113488022 -> BRAF -> Dabrafenib -> NCT06123456`) and inspect conflict status.
+Shows how to use `biologos` with the included sample dataset (`data/sample_pkg25s4/`):
+  1. Load the sample files with `BioLogosEngine.from_tsv_dir`.
+  2. Run a 2-step query (`rs113488022 -> BRAF -> Dabrafenib`) to see supporting and opposing papers.
+  3. Run a 3-step query (`rs113488022 -> BRAF -> Dabrafenib -> NCT06123456`) to check for conflicting evidence.
 """
 
 from __future__ import annotations
