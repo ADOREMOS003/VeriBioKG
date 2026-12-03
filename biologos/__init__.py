@@ -1,16 +1,15 @@
 """
-BioLogos: Signed How-Provenance Polynomial Semiring Biomedical Knowledge Graph Engine.
+BioLogos: Biomedical Knowledge Graph Engine with Paper-Level Evidence Tracking.
 
-Public Python SDK (`biologos`) exposing:
-  - Engine & Read-Through Overlay (`BioLogosEngine`, `LogosKGProvEngine`, `QueryProvenanceResult`, `FrontierMissReason`)
-  - Dual Signed How-Provenance Semiring (`HowPolynomial`, `SignedHowElement`, `ScopeSignature`, `ProvVar`)
-  - 4-State Biomedical Conflict Separation (`ConflictState`, `separate_and_classify_conflict`, `compute_macro_f1`)
-  - Tiered Google Drive + Local NVMe LRU Storage (`TieredGDriveStorageManager`, `MountedDriveBackend`, `GDriveAPIBackend`, `MockDriveBackend`)
-  - PKG25S4 Streaming Partition Builder (`PKG25S4PartitionBuilder`, `PKGTripleRecord`, `PKGEntityType`, `stream_pkg25s4_table_c_dir`)
-  - FastMCP Biomedical Gateway (`BiomedicalAPIClient`, `QuarantineGate`, `create_biomedical_mcp_server`)
-  - Native Rust PyO3 Kernel (`logos_semiring`)
+Public Python package (`biologos`) providing:
+  - Query Engine & Caching (`BioLogosEngine`, `LogosKGProvEngine`, `QueryProvenanceResult`, `FrontierMissReason`)
+  - Evidence Tracking (`HowPolynomial`, `SignedHowElement`, `ScopeSignature`, `ProvVar`)
+  - Conflict Handling (`ConflictState`, `separate_and_classify_conflict`, `compute_macro_f1`)
+  - Google Drive & Local Storage (`TieredGDriveStorageManager`, `MountedDriveBackend`, `GDriveAPIBackend`, `MockDriveBackend`)
+  - PubMed Data Loader (`PKG25S4PartitionBuilder`, `PKGTripleRecord`, `PKGEntityType`, `stream_pkg25s4_table_c_dir`)
+  - Live APIs & MCP Server (`BiomedicalAPIClient`, `QuarantineGate`, `create_biomedical_mcp_server`)
+  - Rust Graph Engine (`logos_semiring`)
 """
-
 from __future__ import annotations
 
 import logos_semiring
